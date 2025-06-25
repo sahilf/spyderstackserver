@@ -1,0 +1,342 @@
+openapi: 3.0.3
+info:
+  title: SpyderStack Backend
+  version: 1.0.0
+  description: API for user authentication and job filtering.
+
+servers:
+  - url: http://localhost:3000
+
+paths:
+  /auth/google/callback:
+    get:
+      summary: Google OAuth callback handler
+      operationId: handleGoogleCallback
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Authenticated user information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "400":
+          description: Invalid or expired authorization code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Internal server error during OAuth
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /logout:
+    get:
+      summary: Logout the user and clear session
+      operationId: logoutUser
+      responses:
+        "200":
+          description: User logged out successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+        "401":
+          description: User is not logged in or session expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Internal error during logout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /search-jobs:
+    post:
+      summary: Filter jobs using search criteria and filters
+      operationId: filterJobs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobSearchRequest'
+      responses:
+        "200":
+          description: List of matching jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobSearchResponse'
+        "400":
+          description: Invalid request payload or filter format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /search-facets:
+    post:
+      summary: Search facet values by type (e.g., company or job title)
+      operationId: searchFacets
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FacetSearchRequest'
+      responses:
+        "200":
+          description: Matching facet values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacetSearchResponse'
+        "400":
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Server error during facet search
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /search-location:
+    post:
+      summary: Get geocoding results for a given location
+      operationId: searchLocation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationSearchRequest'
+      responses:
+        "200":
+          description: Geolocation results from Google API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationSearchResponse'
+        "400":
+          description: Invalid input or missing query string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Internal error or failed request to Google API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+      required:
+        - name
+        - email
+
+    LogoutResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      example:
+        message: Logout successful
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      example:
+        error: Something went wrong
+
+    JobSearchRequest:
+      type: object
+      properties:
+        searchText:
+          type: string
+        filters:
+          type: object
+          additionalProperties: true
+          description: Key-value filters for job search
+        limit:
+          type: integer
+          default: 20
+        offset:
+          type: integer
+          default: 0
+
+    JobSearchResponse:
+      type: object
+      properties:
+        companyName:
+          type: string
+        url:
+          type: string
+        jobId:
+          type: string
+        title:
+          type: string
+        location:
+          type: string
+        description:
+          type: string
+        createdTimeStamp:
+          type: string
+          format: date-time
+        minimumQualifications:
+          type: string
+        preferredQualifications:
+          type: string
+        experienceLevel:
+          type: string
+        extractedTimeStamp:
+          type: string
+          format: date-time
+      required:
+        - companyName
+        - url
+        - jobId
+        - title
+        - location
+        - description
+        - createdTimeStamp
+        - experienceLevel
+        - extractedTimeStamp
+        
+    FacetSearchRequest:
+      type: object
+      properties:
+        facetType:
+          type: string
+          enum: [company, jobTitle]
+          description: Type of facet to search
+        query:
+          type: string
+          description: Search text input by user
+      required:
+        - facetType
+        - query
+
+    FacetSearchResponse:
+      type: object
+      properties:
+        suggestions:
+          type: array
+          items:
+            type: string
+          description: List of matching facet values
+      example:
+        suggestions:
+          - "Google"
+          - "GoDaddy"
+          - "Goldman Sachs"
+    LocationSearchRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          description: Address or location string to geocode
+      required:
+        - query
+
+    LocationSearchResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              address_components:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    long_name:
+                      type: string
+                    short_name:
+                      type: string
+                    types:
+                      type: array
+                      items:
+                        type: string
+              formatted_address:
+                type: string
+              geometry:
+                type: object
+                properties:
+                  location:
+                    type: object
+                    properties:
+                      lat:
+                        type: number
+                        format: float
+                      lng:
+                        type: number
+                        format: float
+                  location_type:
+                    type: string
+                  viewport:
+                    type: object
+                    properties:
+                      northeast:
+                        type: object
+                        properties:
+                          lat:
+                            type: number
+                            format: float
+                          lng:
+                            type: number
+                            format: float
+                      southwest:
+                        type: object
+                        properties:
+                          lat:
+                            type: number
+                            format: float
+                          lng:
+                            type: number
+                            format: float
+              place_id:
+                type: string
+              types:
+                type: array
+                items:
+                  type: string
+        status:
+          type: string
+          enum: [OK, ZERO_RESULTS, OVER_QUERY_LIMIT, REQUEST_DENIED, INVALID_REQUEST, UNKNOWN_ERROR]
