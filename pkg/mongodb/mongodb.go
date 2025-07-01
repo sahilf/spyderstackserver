@@ -24,6 +24,7 @@ type DbClient interface {
 	InsertMany(collection string, documents []interface{}, ctx context.Context) ([]string, error)
 	FindOne(collection string, filter map[string]interface{}, ctx context.Context, opts ...*options.FindOneOptions) (map[string]interface{}, error)
 	Find(collection string, filter map[string]interface{}, ctx context.Context, opts ...*options.FindOptions) ([]map[string]interface{}, error)
+	Distinct(collection string, field string, filter map[string]interface{}, ctx context.Context, opts ...*options.DistinctOptions) ([]interface{}, error)
 	UpdateOne(collection string, filter map[string]interface{}, update map[string]interface{}, ctx context.Context, opts ...*options.UpdateOptions) (int64, error)
 	UpdateMany(collection string, filter map[string]interface{}, update map[string]interface{}, ctx context.Context, opts ...*options.UpdateOptions) (int64, error)
 	DeleteOne(collection string, filter map[string]interface{}, ctx context.Context, opts ...*options.DeleteOptions) (int64, error)
@@ -142,6 +143,14 @@ func (m *mongoDBClient) Find(collection string, filter map[string]interface{}, c
 			return nil, err
 		}
 		results = append(results, doc)
+	}
+	return results, nil
+}
+
+func (m *mongoDBClient) Distinct(collection string, field string, filter map[string]interface{}, ctx context.Context, opts ...*options.DistinctOptions) ([]interface{}, error) {
+	results, err := m.database.Collection(collection).Distinct(ctx, field, ToBsonD(filter), opts...)
+	if err != nil {
+		return nil, err
 	}
 	return results, nil
 }

@@ -1,40 +1,23 @@
-# Variables
-LINTER = ./bin/golangci-lint
-LINTER_VERSION = v2.1.6
+SWAGGER_FILE := api/swagger.yml
 
-# Default target
-all: lint
+.PHONY: generate clean
 
-# Install dependencies
-deps: clean
-	@echo "Installing dependencies..."
-	@if ! [ -x "$(LINTER)" ]; then \
-		echo "Installing $(LINTER)..."; \
-		curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s $(LINTER_VERSION); \
-	fi
-	@echo "All dependencies installed."
+generate:
+	@echo "🔧 Generating model structs..."
+	oapi-codegen -generate types \
+		-package api \
+		-o internal/api/structs.go \
+		$(SWAGGER_FILE)
 
-# Linting
-lint:
-	@echo "Running linter..."
-	$(LINTER) run ./...
 
-fix-lint:
-	@echo "Fixing linting issues..."
-	$(LINTER) run --fix ./...
+	@echo "🔧 Generating Echo wrapper and route registration..."
+	oapi-codegen -generate echo-server \
+		-package api \
+		-o internal/api/server.go \
+		$(SWAGGER_FILE)
 
-# Cleanup
+	@echo "Done generating code!"
+
 clean:
-	@echo "Cleaning up temporary files..."
-	@rm -rf bin
-
-# Help
-help:
-	@echo "Available targets:"
-	@echo "  deps       - Install necessary dependencies"
-	@echo "  lint       - Check for linting errors"
-	@echo "  fixlint    - Automatically fix linting errors"
-	@echo "  clean      - Clean up temporary files"
-	@echo "  help       - Show this help message"
-
-.PHONY: all deps lint fixlint clean help
+	@rm -f internal/api/structs.go internal/api/server.go
+	@echo "Cleaned generated files."

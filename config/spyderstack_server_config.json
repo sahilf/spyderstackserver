@@ -1,2 +1,28 @@
 {
+  "mongoDBService": {
+    "host": "mongodb+srv://${MONGODB_USERNAME}:${MONGODB_PASSWORD}@spyderstack.waxytgj.mongodb.net/?retryWrites=true&w=majority&appName=spyderstack",
+    "database": "server",
+    "password": "",
+    "userName": "",
+    "collections": {
+      "jobs": {
+        "name": "user",
+        "timeout": 30
+      }
+    }
+  },
+  "logService": {
+    "level": "INFO",
+    "maxSizeMB": 50,
+    "maxBackups": 3,
+    "maxAgeDays": 2,
+    "compress": false,
+    "enableCloudLogging": false
+  },
+  "googleService" : {
+    "clientID" : "${GOOGLE_CLIENT_ID}",
+    "clientSecret" : "${GOOGLE_CLIENT_SECRET}",
+    "redirectURL" : "http://localhost:8080"
+
+  }
 }

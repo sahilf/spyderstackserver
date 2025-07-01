@@ -113,7 +113,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /search-facets:
     post:
-      summary: Search facet values by type (e.g., company or job title)
+      summary: Search facet values by type (e.g., company or location)
       operationId: searchFacets
       requestBody:
         required: true
@@ -140,36 +140,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /search-location:
-    post:
-      summary: Get geocoding results for a given location
-      operationId: searchLocation
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LocationSearchRequest'
-      responses:
-        "200":
-          description: Geolocation results from Google API
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LocationSearchResponse'
-        "400":
-          description: Invalid input or missing query string
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        "500":
-          description: Internal error or failed request to Google API
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-
 
 
 components:
@@ -204,18 +174,36 @@ components:
     JobSearchRequest:
       type: object
       properties:
-        searchText:
+        title:
           type: string
-        filters:
-          type: object
-          additionalProperties: true
-          description: Key-value filters for job search
+          description: Optional search text for job title
+        companies:
+          type: array
+          items:
+            type: string
+          description: Filter by list of company names
+        locations:
+          type: array
+          items:
+            type: string
+          description: Filter by list of locations
+        datePosted:
+          type: integer
+          description: Filter based on job creation time
+        jobExtracted:
+          type: integer
+          description: Filter based on time the job was extracted
+        experienceLevel:
+          type: string
+          enum: [Intern, Entry Level, Experienced]
+          description : Filter based on experience level
         limit:
           type: integer
           default: 20
         offset:
           type: integer
           default: 0
+
 
     JobSearchResponse:
       type: object
@@ -254,13 +242,13 @@ components:
         - createdTimeStamp
         - experienceLevel
         - extractedTimeStamp
-        
+
     FacetSearchRequest:
       type: object
       properties:
         facetType:
           type: string
-          enum: [company, jobTitle]
+          enum: [company, location]
           description: Type of facet to search
         query:
           type: string
@@ -281,80 +269,4 @@ components:
         suggestions:
           - "Google"
           - "GoDaddy"
-          - "Goldman Sachs"
-    LocationSearchRequest:
-      type: object
-      properties:
-        query:
-          type: string
-          description: Address or location string to geocode
-      required:
-        - query
-
-    LocationSearchResponse:
-      type: object
-      properties:
-        results:
-          type: array
-          items:
-            type: object
-            properties:
-              address_components:
-                type: array
-                items:
-                  type: object
-                  properties:
-                    long_name:
-                      type: string
-                    short_name:
-                      type: string
-                    types:
-                      type: array
-                      items:
-                        type: string
-              formatted_address:
-                type: string
-              geometry:
-                type: object
-                properties:
-                  location:
-                    type: object
-                    properties:
-                      lat:
-                        type: number
-                        format: float
-                      lng:
-                        type: number
-                        format: float
-                  location_type:
-                    type: string
-                  viewport:
-                    type: object
-                    properties:
-                      northeast:
-                        type: object
-                        properties:
-                          lat:
-                            type: number
-                            format: float
-                          lng:
-                            type: number
-                            format: float
-                      southwest:
-                        type: object
-                        properties:
-                          lat:
-                            type: number
-                            format: float
-                          lng:
-                            type: number
-                            format: float
-              place_id:
-                type: string
-              types:
-                type: array
-                items:
-                  type: string
-        status:
-          type: string
-          enum: [OK, ZERO_RESULTS, OVER_QUERY_LIMIT, REQUEST_DENIED, INVALID_REQUEST, UNKNOWN_ERROR]
+          - "Bengaluru"

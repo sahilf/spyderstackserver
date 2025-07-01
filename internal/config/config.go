@@ -5,13 +5,41 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"time"
 )
 
 const EnvConfigPath = "CONFIG_PATH"
 
 // Config represents the structure of the configuration file
 
+type MongoDBCollection struct {
+	Name    string        `json:"name"`
+	Timeout time.Duration `json:"timeout"`
+}
+
 type Config struct {
+	GoogleService struct {
+		ClientID     string `json:"clientID"`
+		ClientSecret string `json:"clientSecret"`
+		RedirectURL  string `json:"redirectURL"`
+	} `json:"googleService"`
+	MongoDBService struct {
+		Host        string                       `json:"host"`
+		Database    string                       `json:"database"`
+		Password    string                       `json:"password"`
+		Username    string                       `json:"userName"`
+		Collections map[string]MongoDBCollection `json:"collections"`
+	} `json:"mongoDBService"`
+	LogService struct {
+		Level              string `json:"level"`
+		MaxSizeMB          int    `json:"maxSizeMB"`
+		MaxBackups         int    `json:"maxBackups"`
+		MaxAgeDays         int    `json:"maxAgeDays"`
+		Compress           bool   `json:"compress"`
+		EnableCloudLogging bool   `json:"enableCloudLogging"`
+		CloudEndpoint      string `json:"cloudEndpoint"`
+		AuthToken          string `json:"authToken"`
+	} `json:"logService"`
 }
 
 // Internal global variable to store the configuration (unexported)
