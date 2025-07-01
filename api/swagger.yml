@@ -1,4 +1,4 @@
-openapi: 3.0.3
+openapi: 3.0.0
 info:
   title: SpyderStack Backend
   version: 1.0.0
@@ -61,11 +61,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /session-status:
+    get:
+      summary: Get current session user info
+      description: Returns user info if session is valid, otherwise 401
+      operationId: getSessionStatus
+      responses:
+        "200":
+          description: User is logged in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        "401":
+          description: Session is invalid or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /search-jobs:
     post:
-      summary: Filter jobs using search criteria and filters
-      operationId: filterJobs
+      summary: Search jobs using search criteria and filters
+      operationId: searchJobs
       requestBody:
         required: true
         content:
