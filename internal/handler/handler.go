@@ -7,9 +7,10 @@ import (
 )
 
 type APIHandler struct {
-	UserCollection string
-	JobsCollection string
-	MongoDBClient  mongodb.DbClient
-	SessionStore   *sessions.CookieStore
-	OAuthClient    oauth.OAuthClient
+	UserCollection            string
+	JobsCollection            string
+	CompanyMetaDataCollection string
+	MongoDBClient             mongodb.DbClient
+	SessionStore              *sessions.CookieStore
+	OAuthClient               oauth.OAuthClient
 }

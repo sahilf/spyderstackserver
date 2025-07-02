@@ -39,7 +39,7 @@ func (h *APIHandler) SearchFacets(ctx echo.Context) error {
 		},
 	}
 
-	results, err := h.MongoDBClient.Distinct(h.JobsCollection, fieldName, filter, nil)
+	results, err := h.MongoDBClient.Distinct(h.CompanyMetaDataCollection, fieldName, filter, nil)
 	if err != nil {
 		log.Errorf("Failed to get distinct %s values: %v", fieldName, err)
 		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{

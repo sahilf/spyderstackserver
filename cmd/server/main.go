@@ -19,8 +19,10 @@ import (
 )
 
 const (
-	CommandLineMessage = ""
-	UserCollectionConfig
+	CommandLineMessage              = ""
+	UserCollectionConfig            = "users"
+	JobsCollectionConfig            = "jobs"
+	CompanyMetaDataCollectionConfig = "companyMetaData"
 )
 
 func main() {
@@ -41,19 +43,18 @@ func main() {
 		LogMaxAgeDays:      configData.LogService.MaxAgeDays,
 	})
 	absLogPath, _ := filepath.Abs(`.logs/app.log`)
-	log.Println("Absolute path of log file: ", absLogPath)
+	serverLog.Infof("Absolute path of log file: ", absLogPath)
 
-	mongoDBConnectionTimeout := configData.MongoDBService.Collections[UserCollectionConfig].Timeout * time.Second
+	mongoDBConnectionTimeout := configData.MongoDBService.Collections[JobsCollectionConfig].Timeout * time.Second
 	mongoDBClient, err := mongodb.NewMongoDBClient(configData.MongoDBService.Host, configData.MongoDBService.Database, mongoDBConnectionTimeout)
 	if err != nil {
 
-		log.Fatal(fmt.Sprintf("Failed to connect to MongoDB: %v", err))
+		serverLog.Errorf(fmt.Sprintf("Failed to connect to MongoDB: %v", err))
 	}
 
 	e := echo.New()
 	e.Use(middleware.Logger())
 	e.Use(middleware.Recover())
-
 	var googleOAuthConfig = &oauth2.Config{
 		ClientID:     configData.GoogleService.ClientID,
 		ClientSecret: configData.GoogleService.ClientSecret,
@@ -61,21 +62,21 @@ func main() {
 		Endpoint:     google.Endpoint,
 	}
 
-	secret := ""
-
-	store := sessions.NewCookieStore([]byte(secret))
+	store := sessions.NewCookieStore([]byte(configData.GoogleService.CookieSecret))
 
 	handler := &handler.APIHandler{
-		UserCollection: configData.MongoDBService.Collections[UserCollectionConfig].Name,
-		MongoDBClient:  mongoDBClient,
-		SessionStore:   store,
-		OAuthClient:    &oauth.GoogleOAuthWrapper{Config: googleOAuthConfig},
+		UserCollection:            configData.MongoDBService.Collections[UserCollectionConfig].Name,
+		JobsCollection:            configData.MongoDBService.Collections[JobsCollectionConfig].Name,
+		CompanyMetaDataCollection: configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Name,
+		MongoDBClient:             mongoDBClient,
+		SessionStore:              store,
+		OAuthClient:               &oauth.GoogleOAuthWrapper{Config: googleOAuthConfig},
 	}
 
 	api.RegisterHandlers(e, handler)
 
 	port := "8080"
 	if err := e.Start(":" + port); err != nil {
-		log.Fatal(fmt.Sprintf("Failed to start server: %v", err))
+		serverLog.Errorf(fmt.Sprintf("Failed to start server: %v", err))
 	}
 }

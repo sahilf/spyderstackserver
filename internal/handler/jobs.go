@@ -26,7 +26,7 @@ func (h *APIHandler) SearchJobs(ctx echo.Context) error {
 
 	if offset > 0 {
 		session, err := h.SessionStore.Get(ctx.Request(), SESSION_NAME)
-		if err != nil || session.Values[constants.SessionKeyEmail] == nil {
+		if err != nil || session.Values[constants.UserEmail] == nil {
 			return ctx.JSON(http.StatusUnauthorized, api.ErrorResponse{
 				Error: utils.Pointer("Please log in to see more jobs."),
 			})
@@ -82,7 +82,7 @@ func (h *APIHandler) SearchJobs(ctx echo.Context) error {
 		})
 	}
 
-	var jobs []api.JobSearchResponse
+	jobs := make([]api.JobSearchResponse, 0)
 	for _, doc := range docs {
 		b, err := json.Marshal(doc)
 		if err != nil {

@@ -22,6 +22,7 @@ type Config struct {
 		ClientID     string `json:"clientID"`
 		ClientSecret string `json:"clientSecret"`
 		RedirectURL  string `json:"redirectURL"`
+		CookieSecret string `json:"cookieSecret"`
 	} `json:"googleService"`
 	MongoDBService struct {
 		Host        string                       `json:"host"`

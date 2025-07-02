@@ -65,8 +65,8 @@ func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoo
 		})
 	}
 
-	session.Values[constants.SessionKeyEmail] = user.Email
-	session.Values[constants.SessionKeyUserName] = user.Name
+	session.Values[constants.UserEmail] = user.Email
+	session.Values[constants.UserName] = user.Name
 
 	//set session expiration
 	session.Options = &sessions.Options{
@@ -84,7 +84,7 @@ func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoo
 	}
 
 	//Create a new user in db if does not exist
-	filter := map[string]interface{}{"email": user.Email}
+	filter := map[string]interface{}{constants.UserEmail: user.Email}
 	userDoc, err := h.MongoDBClient.FindOne(h.UserCollection, filter, nil)
 	if err != nil {
 		log.Errorf("Failed to find user by email: %v", err)
@@ -147,8 +147,8 @@ func (h *APIHandler) GetSessionStatus(ctx echo.Context) error {
 			Error: utils.Pointer("User not logged in"),
 		})
 	}
-	name, nameOK := session.Values[constants.SessionKeyUserName].(string)
-	email, emailOK := session.Values[constants.SessionKeyEmail].(string)
+	name, nameOK := session.Values[constants.UserName].(string)
+	email, emailOK := session.Values[constants.UserEmail].(string)
 
 	if !nameOK || !emailOK {
 		return ctx.JSON(http.StatusUnauthorized, api.ErrorResponse{

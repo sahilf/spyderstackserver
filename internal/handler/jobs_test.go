@@ -16,24 +16,21 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func setUpMongoDBClient() mongodb.DbClient {
-	configData, _ := config.LoadConfig()
-	mongoDBClient, _ := mongodb.NewMongoDBClient(configData.MongoDBService.Host, configData.MongoDBService.Database,
-		configData.MongoDBService.Collections[JobsCollectionConfig].Timeout*time.Second)
-	return mongoDBClient
-}
-
 func TestSearchJobs_Success(t *testing.T) {
 	e := echo.New()
-	mockDB := setUpMongoDBClient()
+
+	configData, err := config.LoadConfig()
+	assert.Nil(t, err)
+	mongoDBClient, _ := mongodb.NewMongoDBClient(configData.MongoDBService.Host, configData.MongoDBService.Database,
+		configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Timeout*time.Second)
 
 	secret := ""
 
 	store := sessions.NewCookieStore([]byte(secret))
 
 	h := APIHandler{
-		MongoDBClient:  mockDB,
-		JobsCollection: JobsCollectionConfig,
+		MongoDBClient:  mongoDBClient,
+		JobsCollection: CompanyMetaDataCollectionConfig,
 		SessionStore:   store,
 	}
 
@@ -51,7 +48,7 @@ func TestSearchJobs_Success(t *testing.T) {
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err := h.SearchJobs(ctx)
+	err = h.SearchJobs(ctx)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
@@ -76,15 +73,18 @@ func TestSearchJobs_BindError(t *testing.T) {
 
 func TestSearchJobs_Unauthorized(t *testing.T) {
 	e := echo.New()
-	mockDB := setUpMongoDBClient()
+	configData, err := config.LoadConfig()
+	assert.Nil(t, err)
+	mongoDBClient, _ := mongodb.NewMongoDBClient(configData.MongoDBService.Host, configData.MongoDBService.Database,
+		configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Timeout*time.Second)
 
 	secret := ""
 
 	store := sessions.NewCookieStore([]byte(secret))
 
 	h := APIHandler{
-		MongoDBClient:  mockDB,
-		JobsCollection: JobsCollectionConfig,
+		MongoDBClient:  mongoDBClient,
+		JobsCollection: CompanyMetaDataCollectionConfig,
 		SessionStore:   store,
 	}
 
@@ -97,7 +97,7 @@ func TestSearchJobs_Unauthorized(t *testing.T) {
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err := h.SearchJobs(ctx)
+	err = h.SearchJobs(ctx)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }

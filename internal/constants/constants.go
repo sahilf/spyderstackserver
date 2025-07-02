@@ -1,8 +1,8 @@
 package constants
 
 const (
-	SessionKeyEmail       = "email"
-	SessionKeyUserName    = "name"
+	UserEmail             = "email"
+	UserName              = "name"
 	JobTitle              = "title"
 	JobCompanyName        = "companyName"
 	JobLocation           = "location"

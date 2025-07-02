@@ -17,13 +17,13 @@ import (
 )
 
 const (
-	JobsCollectionConfig = "jobs"
+	CompanyMetaDataCollectionConfig = "companyMetaData"
 )
 
 func SetUpMongoDBClient() mongodb.DbClient {
 	configData, _ := config.LoadConfig()
 	mongoDBClient, _ := mongodb.NewMongoDBClient(configData.MongoDBService.Host, configData.MongoDBService.Database,
-		configData.MongoDBService.Collections[JobsCollectionConfig].Timeout*time.Second)
+		configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Timeout*time.Second)
 
 	return mongoDBClient
 }
@@ -33,8 +33,8 @@ func TestSearchFacets_Success(t *testing.T) {
 	mockDB := SetUpMongoDBClient()
 
 	h := APIHandler{
-		MongoDBClient:  mockDB,
-		JobsCollection: JobsCollectionConfig,
+		MongoDBClient:             mockDB,
+		CompanyMetaDataCollection: CompanyMetaDataCollectionConfig,
 	}
 
 	reqBody := api.FacetSearchRequest{

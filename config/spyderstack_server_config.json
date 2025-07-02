@@ -1,12 +1,26 @@
 {
+  "googleService" : {
+    "clientID" : "${GOOGLE_CLIENT_ID}",
+    "clientSecret" : "${GOOGLE_CLIENT_SECRET}",
+    "redirectURL" : "http://localhost:8080/auth/google/callback",
+    "cookieSecret" : "${COOKIE_SECRET}"
+  },
   "mongoDBService": {
     "host": "mongodb+srv://${MONGODB_USERNAME}:${MONGODB_PASSWORD}@spyderstack.waxytgj.mongodb.net/?retryWrites=true&w=majority&appName=spyderstack",
-    "database": "server",
+    "database": "crawler",
     "password": "",
     "userName": "",
     "collections": {
       "jobs": {
-        "name": "user",
+        "name": "jobs",
+        "timeout": 30
+      },
+      "companyMetaData": {
+        "name": "company_metadata",
+        "timeout": 30
+      },
+      "users": {
+        "name": "users",
         "timeout": 30
       }
     }
@@ -18,11 +32,5 @@
     "maxAgeDays": 2,
     "compress": false,
     "enableCloudLogging": false
-  },
-  "googleService" : {
-    "clientID" : "${GOOGLE_CLIENT_ID}",
-    "clientSecret" : "${GOOGLE_CLIENT_SECRET}",
-    "redirectURL" : "http://localhost:8080"
-
   }
 }

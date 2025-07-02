@@ -143,7 +143,7 @@ func TestLogoutUser(t *testing.T) {
 
 	// Create session manually
 	session, _ := store.Get(req, handler.SESSION_NAME)
-	session.Values[constants.SessionKeyEmail] = "test@example.com"
+	session.Values[constants.UserEmail] = "test@example.com"
 	session.Save(req, rec)
 
 	// Use updated request with session cookie
@@ -175,8 +175,8 @@ func TestGetSessionStatus(t *testing.T) {
 
 	// Create session with user info
 	session, _ := store.Get(req, handler.SESSION_NAME)
-	session.Values[constants.SessionKeyUserName] = "Test User"
-	session.Values[constants.SessionKeyEmail] = "test@example.com"
+	session.Values[constants.UserName] = "Test User"
+	session.Values[constants.UserEmail] = "test@example.com"
 	session.Save(req, rec)
 
 	// Use updated request with session cookie
