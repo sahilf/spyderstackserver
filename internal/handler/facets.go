@@ -1,13 +1,20 @@
 package handler
 
 import (
+	"encoding/json"
+	"fmt"
 	"github.com/labstack/echo/v4"
 	"go.mongodb.org/mongo-driver/bson"
 	"net/http"
+	"net/url"
 	"spyderstack-backend/internal/api"
 	"spyderstack-backend/internal/constants"
 	"spyderstack-backend/pkg/log"
 	"spyderstack-backend/pkg/utils"
+)
+
+const (
+	GEOCODING_API_URL = "https://hiring.cafe/api/searchLocation?query=%s"
 )
 
 func (h *APIHandler) SearchFacets(ctx echo.Context) error {
@@ -19,12 +26,27 @@ func (h *APIHandler) SearchFacets(ctx echo.Context) error {
 		})
 	}
 
-	var fieldName string
+	var (
+		suggestions []string
+		err         error
+	)
 	switch facetSearchRequest.FacetType {
 	case api.Company:
-		fieldName = constants.JobCompanyName
+		suggestions, err = h.FetchCompanySuggestions(facetSearchRequest)
+		if err != nil {
+			log.Errorf("Failed to fetch company suggestions: %v", err)
+			return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
+				Error: utils.Pointer("Failed to fetch suggestions for company"),
+			})
+		}
 	case api.Location:
-		fieldName = constants.JobLocation
+		suggestions, err = h.FetchLocationSuggestions(facetSearchRequest)
+		if err != nil {
+			log.Errorf("Failed to fetch location suggestions: %v", err)
+			return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
+				Error: utils.Pointer("Failed to fetch location suggestions"),
+			})
+		}
 	default:
 		log.Errorf("Invalid facet search type: %v", facetSearchRequest.FacetType)
 		return ctx.JSON(http.StatusBadRequest, api.ErrorResponse{
@@ -32,36 +54,67 @@ func (h *APIHandler) SearchFacets(ctx echo.Context) error {
 		})
 	}
 
+	return ctx.JSON(http.StatusOK, api.FacetSearchResponse{
+		Suggestions: &suggestions,
+	})
+
+}
+
+func (h *APIHandler) FetchCompanySuggestions(facetSearchRequest api.FacetSearchRequest) ([]string, error) {
 	filter := map[string]interface{}{
-		fieldName: bson.M{
+		constants.JobCompanyName: bson.M{
 			"$regex":   "^" + facetSearchRequest.Query,
 			"$options": "i", // case-insensitive
 		},
 	}
 
-	results, err := h.MongoDBClient.Distinct(h.CompanyMetaDataCollection, fieldName, filter, nil)
+	results, err := h.MongoDBClient.Distinct(h.CompanyMetaDataCollection, constants.JobCompanyName, filter, nil)
 	if err != nil {
-		log.Errorf("Failed to get distinct %s values: %v", fieldName, err)
-		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Failed to fetch suggestions"),
-		})
+		return nil, err
 	}
-
-	// Convert results to []string
-	suggestions := []string{}
-	count := 0
+	suggestions := make([]string, 0)
 	for _, r := range results {
 		if str, ok := r.(string); ok {
 			suggestions = append(suggestions, str)
-			count++
-			if count >= constants.SuggestionsMaxLimit {
+			if len(suggestions) >= constants.SuggestionsMaxLimit {
+				break
+			}
+		}
+	}
+	return suggestions, nil
+}
+
+func (h *APIHandler) FetchLocationSuggestions(facetSearchRequest api.FacetSearchRequest) ([]string, error) {
+
+	geocodeURL := fmt.Sprintf(
+		GEOCODING_API_URL,
+		url.QueryEscape(facetSearchRequest.Query),
+	)
+
+	resp, err := http.Get(geocodeURL)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch location suggestions from google geocoding api: %w", err)
+	}
+	defer resp.Body.Close()
+
+	var result []struct {
+		PlaceDetail struct {
+			FormattedAddress string `json:"formatted_address"`
+		} `json:"placeDetail"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, err
+	}
+
+	suggestions := make([]string, 0, len(result))
+	for _, r := range result {
+		if r.PlaceDetail.FormattedAddress != "" {
+			suggestions = append(suggestions, r.PlaceDetail.FormattedAddress)
+			if len(suggestions) >= constants.SuggestionsMaxLimit {
 				break
 			}
 		}
 	}
 
-	return ctx.JSON(http.StatusOK, api.FacetSearchResponse{
-		Suggestions: &suggestions,
-	})
-
+	return suggestions, nil
 }
