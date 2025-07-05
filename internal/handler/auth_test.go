@@ -115,18 +115,14 @@ func TestHandleGoogleCallback_Success(t *testing.T) {
 		UserCollection: testCollection,
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/auth/google/callback?code=test-code", nil)
+	req := httptest.NewRequest(http.MethodGet, "/auth/google/callback?code=test-code&state=xyz", nil)
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err := h.HandleGoogleCallback(ctx, api.HandleGoogleCallbackParams{Code: "test-code"})
+	err := h.HandleGoogleCallback(ctx, api.HandleGoogleCallbackParams{Code: "test-code", State: pointer("xyz")})
 	assert.NoError(t, err)
-	assert.Equal(t, http.StatusOK, rec.Code)
-
-	var user api.User
-	json.NewDecoder(rec.Body).Decode(&user)
-	assert.Equal(t, "test@example.com", user.Email)
-	assert.Equal(t, "Test User", user.Name)
+	assert.Equal(t, http.StatusFound, rec.Code)
+	assert.Equal(t, "http://localhost:8080/xyz", rec.Header().Get("Location"))
 }
 
 func TestLogoutUser(t *testing.T) {

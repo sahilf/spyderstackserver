@@ -18,13 +18,16 @@ paths:
           required: true
           schema:
             type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Encoded URL or route to redirect the user to after login (e.g. `/search`, `/jobs`)
       responses:
-        "200":
-          description: Authenticated user information
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
+        "302":
+          description:
+            Redirects to the original frontend path with session cookie set
         "400":
           description: Invalid or expired authorization code
           content:
@@ -92,12 +95,10 @@ paths:
               $ref: '#/components/schemas/JobSearchRequest'
       responses:
         "200":
-          description: List of matching jobs
+          description: List of matching jobs and total count
           content:
             application/json:
               schema:
-                type: array
-                items:
                   $ref: '#/components/schemas/JobSearchResponse'
         "400":
           description: Invalid request payload or filter format
@@ -208,6 +209,21 @@ components:
     JobSearchResponse:
       type: object
       properties:
+        totalCount:
+          type: integer
+          description: Total number of jobs matching the search criteria
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Job'
+          description: List of matching job postings
+      required:
+        - totalCount
+        - jobs
+
+    Job:
+      type: object
+      properties:
         companyName:
           type: string
         url:
@@ -242,7 +258,6 @@ components:
         - createdTimeStamp
         - experienceLevel
         - extractedTimeStamp
-
     FacetSearchRequest:
       type: object
       properties:

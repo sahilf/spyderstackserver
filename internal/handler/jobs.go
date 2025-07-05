@@ -73,6 +73,17 @@ func (h *APIHandler) SearchJobs(ctx echo.Context) error {
 		t := time.Now().Add(-time.Duration(*jobSearchRequest.JobExtracted) * time.Second)
 		filter[constants.JobExtractedTimestamp] = bson.M{"$gte": t}
 	}
+	count := int64(0)
+	if offset == 0 {
+		var err error
+		count, err = h.MongoDBClient.Count(h.JobsCollection, filter, nil)
+		if err != nil {
+			log.Errorf("Failed to count jobs: %v", err)
+			return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
+				Error: utils.Pointer("Failed to count jobs"),
+			})
+		}
+	}
 
 	docs, err := h.MongoDBClient.Find(h.JobsCollection, filter, nil, opts)
 	if err != nil {
@@ -82,21 +93,26 @@ func (h *APIHandler) SearchJobs(ctx echo.Context) error {
 		})
 	}
 
-	jobs := make([]api.JobSearchResponse, 0)
+	jobs := make([]api.Job, 0, len(docs))
 	for _, doc := range docs {
-		b, err := json.Marshal(doc)
+		jobByte, err := json.Marshal(doc)
 		if err != nil {
 			log.Errorf("Failed to marshal doc: %v", err)
 			continue
 		}
-		var job api.JobSearchResponse
-		if err := json.Unmarshal(b, &job); err != nil {
-			log.Errorf("Failed to unmarshal doc into JobSearchResponse: %v", err)
+		var job api.Job
+		if err := json.Unmarshal(jobByte, &job); err != nil {
+			log.Errorf("Failed to unmarshal doc into Job: %v", err)
 			continue
 		}
 		jobs = append(jobs, job)
 	}
 
-	return ctx.JSON(http.StatusOK, jobs)
+	response := api.JobSearchResponse{
+		TotalCount: int(count),
+		Jobs:       jobs,
+	}
+
+	return ctx.JSON(http.StatusOK, response)
 
 }

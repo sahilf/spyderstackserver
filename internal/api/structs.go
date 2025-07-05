@@ -43,6 +43,21 @@ type FacetSearchResponse struct {
 	Suggestions *[]string `json:"suggestions,omitempty"`
 }
 
+// Job defines model for Job.
+type Job struct {
+	CompanyName             string    `json:"companyName"`
+	CreatedTimeStamp        time.Time `json:"createdTimeStamp"`
+	Description             string    `json:"description"`
+	ExperienceLevel         string    `json:"experienceLevel"`
+	ExtractedTimeStamp      time.Time `json:"extractedTimeStamp"`
+	JobId                   string    `json:"jobId"`
+	Location                string    `json:"location"`
+	MinimumQualifications   *string   `json:"minimumQualifications,omitempty"`
+	PreferredQualifications *string   `json:"preferredQualifications,omitempty"`
+	Title                   string    `json:"title"`
+	Url                     string    `json:"url"`
+}
+
 // JobSearchRequest defines model for JobSearchRequest.
 type JobSearchRequest struct {
 	// Companies Filter by list of company names
@@ -71,17 +86,11 @@ type JobSearchRequestExperienceLevel string
 
 // JobSearchResponse defines model for JobSearchResponse.
 type JobSearchResponse struct {
-	CompanyName             string    `json:"companyName"`
-	CreatedTimeStamp        time.Time `json:"createdTimeStamp"`
-	Description             string    `json:"description"`
-	ExperienceLevel         string    `json:"experienceLevel"`
-	ExtractedTimeStamp      time.Time `json:"extractedTimeStamp"`
-	JobId                   string    `json:"jobId"`
-	Location                string    `json:"location"`
-	MinimumQualifications   *string   `json:"minimumQualifications,omitempty"`
-	PreferredQualifications *string   `json:"preferredQualifications,omitempty"`
-	Title                   string    `json:"title"`
-	Url                     string    `json:"url"`
+	// Jobs List of matching job postings
+	Jobs []Job `json:"jobs"`
+
+	// TotalCount Total number of jobs matching the search criteria
+	TotalCount int `json:"totalCount"`
 }
 
 // LogoutResponse defines model for LogoutResponse.
@@ -98,6 +107,9 @@ type User struct {
 // HandleGoogleCallbackParams defines parameters for HandleGoogleCallback.
 type HandleGoogleCallbackParams struct {
 	Code string `form:"code" json:"code"`
+
+	// State Encoded URL or route to redirect the user to after login (e.g. `/search`, `/jobs`)
+	State *string `form:"state,omitempty" json:"state,omitempty"`
 }
 
 // SearchFacetsJSONRequestBody defines body for SearchFacets for application/json ContentType.

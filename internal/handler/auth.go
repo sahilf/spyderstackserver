@@ -19,6 +19,7 @@ const (
 	USER_INFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
 	SESSION_NAME  = "spydersstack_session"
 	SESSION_TIME  = 3600
+	HOME_URL      = "http://localhost:8080"
 )
 
 // HandleGoogleCallback handles the OAuth2 callback, fetches user profile, and returns user info.
@@ -109,7 +110,11 @@ func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoo
 	}
 
 	// Return user object to frontend
-	return ctx.JSON(http.StatusOK, user)
+	frontEndUrl := HOME_URL
+	if params.State != nil {
+		frontEndUrl = HOME_URL + "/" + *params.State
+	}
+	return ctx.Redirect(http.StatusFound, frontEndUrl)
 }
 
 func (h *APIHandler) LogoutUser(ctx echo.Context) error {
