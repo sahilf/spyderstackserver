@@ -49,7 +49,11 @@ func (h *APIHandler) JobsSearch(ctx echo.Context, jobsSearchParams api.JobsSearc
 		jobsSearchParams.Location,
 		(*string)(jobsSearchParams.ExperienceLevel),
 		jobsSearchParams.DatePosted,
-		jobsSearchParams.JobExtracted)
+		jobsSearchParams.JobExtracted,
+		jobsSearchParams.GroupByType,
+		jobsSearchParams.GroupByValue)
+
+	log.Infof("Filter for jobs search: %v", filter)
 
 	jobDocs, err := h.MongoDBClient.Find(h.JobsCollection, filter, nil, opts)
 	if err != nil {
@@ -71,20 +75,7 @@ func (h *APIHandler) JobsSearch(ctx echo.Context, jobsSearchParams api.JobsSearc
 			log.Errorf("Failed to unmarshal doc into Job: %v", err)
 			continue
 		}
-		if jobsSearchParams.GroupByType != nil && jobsSearchParams.GroupByValue != nil {
-			switch *jobsSearchParams.GroupByType {
-			case constants.CompanyName:
-				if job.CompanyName != *jobsSearchParams.GroupByValue {
-					continue
-				}
-			case constants.JobLocation:
-				if job.Location != *jobsSearchParams.GroupByValue {
-					continue
-				}
-			default:
-				log.Errorf("Invalid group by type: %s", *jobsSearchParams.GroupByType)
-			}
-		}
+
 		jobs = append(jobs, job)
 	}
 
@@ -110,7 +101,9 @@ func (h *APIHandler) JobsCount(ctx echo.Context, jobsCountParams api.JobsCountPa
 		jobsCountParams.Location,
 		(*string)(jobsCountParams.ExperienceLevel),
 		jobsCountParams.DatePosted,
-		jobsCountParams.JobExtracted)
+		jobsCountParams.JobExtracted,
+		nil,
+		nil)
 
 	count, err := h.MongoDBClient.Count(h.JobsCollection, filter, nil)
 	if err != nil {
@@ -160,7 +153,7 @@ func (h *APIHandler) JobsCount(ctx echo.Context, jobsCountParams api.JobsCountPa
 	return ctx.JSON(http.StatusOK, response)
 }
 
-func CreateFilterFromParams(title *string, company *string, location *string, experienceLevel *string, datePosted *int, jobExtracted *int) map[string]interface{} {
+func CreateFilterFromParams(title *string, company *string, location *string, experienceLevel *string, datePosted *int, jobExtracted *int, groupByType *string, groupByValue *string) map[string]interface{} {
 	filter := make(map[string]interface{})
 
 	if title != nil && *title != "" {
@@ -196,6 +189,17 @@ func CreateFilterFromParams(title *string, company *string, location *string, ex
 	if jobExtracted != nil && *jobExtracted > 0 {
 		t := time.Now().Add(-time.Duration(*jobExtracted) * time.Second)
 		filter[constants.JobExtractedTimestamp] = bson.M{"$gte": t}
+	}
+
+	if groupByType != nil && groupByValue != nil {
+		switch *groupByType {
+		case constants.CompanyName:
+			filter[constants.CompanyName] = bson.M{"$in": []string{*groupByValue}}
+		case constants.JobLocation:
+			filter[constants.JobLocation] = bson.M{"$in": []string{*groupByValue}}
+		default:
+			log.Errorf("Invalid group by type: %s", *groupByType)
+		}
 	}
 
 	return filter
