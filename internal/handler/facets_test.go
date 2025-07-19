@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -32,18 +31,17 @@ func TestSearchFacets_Company(t *testing.T) {
 		CompanyMetaDataCollection: configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Name,
 	}
 
-	reqBody := api.FacetSearchRequest{
+	reqParams := api.SearchFacetsParams{
 		FacetType: api.Company,
 		Query:     "Am",
 	}
 
-	body, _ := json.Marshal(reqBody)
-	req := httptest.NewRequest(http.MethodPost, "/search-facets", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodGet, "/search-facets", nil)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err := h.SearchFacets(ctx)
+	err := h.SearchFacets(ctx, reqParams)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
@@ -62,18 +60,17 @@ func TestSearchFacets_Location(t *testing.T) {
 	// Mock HTTP client or use httptest.Server if FetchLocationSuggestions needs real HTTP
 	// For now, assume the endpoint is reachable and returns a known response
 
-	reqBody := api.FacetSearchRequest{
+	reqParams := api.SearchFacetsParams{
 		FacetType: api.Location,
 		Query:     "Bengaluru",
 	}
 
-	body, _ := json.Marshal(reqBody)
-	req := httptest.NewRequest(http.MethodPost, "/search-facets", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodGet, "/search-facets", nil)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err := h.SearchFacets(ctx)
+	err := h.SearchFacets(ctx, reqParams)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
@@ -90,27 +87,16 @@ func TestSearchFacets_InvalidFacetType(t *testing.T) {
 	e := echo.New()
 	h := APIHandler{}
 
-	reqBody := `{"facetType": "invalid", "query": "Ama"}`
-	req := httptest.NewRequest(http.MethodPost, "/search-facets", bytes.NewReader([]byte(reqBody)))
+	reqParams := api.SearchFacetsParams{
+		FacetType: "DummyFacet",
+		Query:     "Bengaluru",
+	}
+	req := httptest.NewRequest(http.MethodGet, "/search-facets", nil)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err := h.SearchFacets(ctx)
-	assert.NoError(t, err)
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
-}
-
-func TestSearchFacets_BindError(t *testing.T) {
-	e := echo.New()
-	h := APIHandler{}
-
-	req := httptest.NewRequest(http.MethodPost, "/search-facets", bytes.NewReader([]byte("invalid-json")))
-	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
-	rec := httptest.NewRecorder()
-	ctx := e.NewContext(req, rec)
-
-	err := h.SearchFacets(ctx)
+	err := h.SearchFacets(ctx, reqParams)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
 }

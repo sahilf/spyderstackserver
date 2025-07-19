@@ -1,16 +1,21 @@
 package handler
 
 import (
-	"github.com/gorilla/sessions"
 	"spyderstack-backend/internal/oauth"
 	"spyderstack-backend/pkg/mongodb"
+	"spyderstack-backend/pkg/redis"
+	"time"
 )
 
 type APIHandler struct {
 	UserCollection            string
 	JobsCollection            string
 	CompanyMetaDataCollection string
+	AccessTokenSecret         string
+	AccessTokenExpiry         time.Duration
+	RefreshTokenSecret        string
+	RefreshTokenExpiry        time.Duration
 	MongoDBClient             mongodb.DbClient
-	SessionStore              *sessions.CookieStore
+	RedisClient               redis.RedisClient
 	OAuthClient               oauth.OAuthClient
 }

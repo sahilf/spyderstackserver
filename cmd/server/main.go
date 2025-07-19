@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"github.com/gorilla/sessions"
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
 	"golang.org/x/oauth2"
@@ -11,23 +10,26 @@ import (
 	"path/filepath"
 	"spyderstack-backend/internal/api"
 	"spyderstack-backend/internal/config"
+	"spyderstack-backend/internal/constants"
 	"spyderstack-backend/internal/handler"
 	"spyderstack-backend/internal/oauth"
 	serverLog "spyderstack-backend/pkg/log"
 	"spyderstack-backend/pkg/mongodb"
+	"spyderstack-backend/pkg/redis"
 	"time"
 )
 
 const (
-	CommandLineMessage              = ""
 	UserCollectionConfig            = "users"
 	JobsCollectionConfig            = "jobs"
 	CompanyMetaDataCollectionConfig = "companyMetaData"
+	Port                            = "8080"
 )
 
 func main() {
 
 	configData, err := config.LoadConfig()
+
 	if err != nil {
 		log.Fatalf("Failed to load configuration: %v", err)
 	}
@@ -45,11 +47,15 @@ func main() {
 	absLogPath, _ := filepath.Abs(`.logs/app.log`)
 	serverLog.Infof("Absolute path of log file: ", absLogPath)
 
+	redisClient, err := redis.NewRedisClient(configData.RedisService.Host, configData.RedisService.Port, configData.RedisService.Password)
+	if err != nil {
+		log.Fatalf("Failed to connect to redis server %v", err)
+	}
+
 	mongoDBConnectionTimeout := configData.MongoDBService.Collections[JobsCollectionConfig].Timeout * time.Second
 	mongoDBClient, err := mongodb.NewMongoDBClient(configData.MongoDBService.Host, configData.MongoDBService.Database, mongoDBConnectionTimeout)
 	if err != nil {
-
-		serverLog.Errorf(fmt.Sprintf("Failed to connect to MongoDB: %v", err))
+		log.Fatalf("Failed to connect to MongoDB: %v", err)
 	}
 
 	e := echo.New()
@@ -62,21 +68,22 @@ func main() {
 		Endpoint:     google.Endpoint,
 	}
 
-	store := sessions.NewCookieStore([]byte(configData.GoogleService.CookieSecret))
-
 	handler := &handler.APIHandler{
 		UserCollection:            configData.MongoDBService.Collections[UserCollectionConfig].Name,
 		JobsCollection:            configData.MongoDBService.Collections[JobsCollectionConfig].Name,
 		CompanyMetaDataCollection: configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Name,
+		AccessTokenSecret:         configData.JWTService.Tokens[constants.AccessToken].Secret,
+		AccessTokenExpiry:         configData.JWTService.Tokens[constants.AccessToken].Expiry * time.Second,
+		RefreshTokenSecret:        configData.JWTService.Tokens[constants.RefreshToken].Secret,
+		RefreshTokenExpiry:        configData.JWTService.Tokens[constants.RefreshToken].Expiry * time.Second,
 		MongoDBClient:             mongoDBClient,
-		SessionStore:              store,
+		RedisClient:               redisClient,
 		OAuthClient:               &oauth.GoogleOAuthWrapper{Config: googleOAuthConfig},
 	}
 
 	api.RegisterHandlers(e, handler)
 
-	port := "8080"
-	if err := e.Start(":" + port); err != nil {
+	if err := e.Start(":" + Port); err != nil {
 		serverLog.Errorf(fmt.Sprintf("Failed to start server: %v", err))
 	}
 }

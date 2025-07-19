@@ -3,97 +3,61 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"github.com/gorilla/sessions"
+	"errors"
+	"fmt"
 	"net/http"
 	"spyderstack-backend/internal/api"
 	"spyderstack-backend/internal/constants"
 	"spyderstack-backend/internal/db"
 	"spyderstack-backend/pkg/log"
 	"spyderstack-backend/pkg/utils"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
 )
 
-const (
-	USER_INFO_URL = "https://www.googleapis.com/oauth2/v2/userinfo"
-	SESSION_NAME  = "spydersstack_session"
-	SESSION_TIME  = 3600
-	HOME_URL      = "http://localhost:8080"
-)
+const ()
 
 // HandleGoogleCallback handles the OAuth2 callback, fetches user profile, and returns user info.
 func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoogleCallbackParams) error {
 
-	// Exchange authorization code for access token
-	token, err := h.OAuthClient.Exchange(context.Background(), params.Code)
-	if err != nil {
-		log.Errorf("Failed to exchange code for token(google oauth) :  %v", err)
-		return ctx.JSON(http.StatusBadRequest, api.ErrorResponse{
-			Error: utils.Pointer("Failed to exchange code for token"),
-		})
+	// User cancelled sign-in or code is missing
+	if params.Code == nil || *params.Code == "" {
+		log.Infof("User cancelled sign-in or code is missing in Google OAuth callback")
+		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
 	}
 
-	// Use access token to fetch user profile
-	client := h.OAuthClient.Client(context.Background(), token)
-	resp, err := client.Get(USER_INFO_URL)
+	// Exchange authorization code for access oauthToken
+	oauthToken, err := h.OAuthClient.Exchange(context.Background(), *params.Code)
 	if err != nil {
-		log.Errorf("Failed to fetch user info : %v", err)
-		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Failed to fetch user info"),
-		})
+		log.Errorf("Failed to exchange code for oauthToken(google oauth) :  %v", err)
+		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
+	}
+
+	// Use oauthToken to fetch user profile
+	client := h.OAuthClient.Client(context.Background(), oauthToken)
+	resp, err := client.Get(constants.UserInfoUrl)
+	if err != nil {
+		log.Errorf("Failed to fetch user info from google : %v", err)
+		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
 	}
 	defer resp.Body.Close()
 
 	// Decode user info
 	var user api.User
 	if err := json.NewDecoder(resp.Body).Decode(&user); err != nil {
-		log.Errorf("Invalid user info response : %v", err)
-		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Invalid user info response"),
-		})
-	}
-
-	// create session
-	req := ctx.Request()
-	res := ctx.Response()
-
-	session, err := h.SessionStore.Get(req, SESSION_NAME)
-	if err != nil {
-		log.Errorf("Failed to create session: %v", err)
-		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Failed to create session"),
-		})
-	}
-
-	session.Values[constants.UserEmail] = user.Email
-	session.Values[constants.UserName] = user.Name
-
-	//set session expiration
-	session.Options = &sessions.Options{
-		Path:     "/",
-		MaxAge:   SESSION_TIME,
-		HttpOnly: true,
-	}
-
-	// Save session
-	if err := session.Save(req, res); err != nil {
-		log.Errorf("Failed to save session: %v", err)
-		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Failed to save session"),
-		})
+		log.Errorf("Invalid user info response from google : %v", err)
+		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
 	}
 
 	//Create a new user in db if does not exist
 	filter := map[string]interface{}{constants.UserEmail: user.Email}
 	userDoc, err := h.MongoDBClient.FindOne(h.UserCollection, filter, nil)
 	if err != nil {
-		log.Errorf("Failed to find user by email: %v", err)
-		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Database error while finding user"),
-		})
+		log.Errorf("Failed to find user by email %s in MongoDB: %v", user.Email, err)
+		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
 	}
-
 	if userDoc == nil {
 		newUser := db.User{
 			Name:             user.Name,
@@ -102,68 +66,79 @@ func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoo
 		}
 		_, err := h.MongoDBClient.Insert(h.UserCollection, newUser, nil)
 		if err != nil {
-			log.Errorf("Failed to create new user: %v", err)
-			return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-				Error: utils.Pointer("Failed to create new user"),
-			})
+			log.Errorf("Failed to create new user in mongodb: %v", err)
+			return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
 		}
 	}
 
-	// Return user object to frontend
-	frontEndUrl := HOME_URL
-	if params.State != nil {
-		frontEndUrl = HOME_URL + "/" + *params.State
+	err = h.CreateUserSession(user.Name, user.Email, ctx)
+	if err != nil {
+		log.Errorf("Failed to create user session: %v", err)
+		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
 	}
+
+	cookies := ctx.Cookies()
+	var cookieHeader string
+	for _, c := range cookies {
+		log.Infof("Cookie Header: %v %v", c.Name, c.Value)
+		cookieHeader += fmt.Sprintf("%s=%s; ", c.Name, c.Value)
+	}
+	cookieHeader = strings.TrimRight(cookieHeader, "; ")
+	log.Infof("Use this Cookie header in Postman: %s", cookieHeader)
+
+	frontEndUrl := constants.HomeUrl
+	if params.State != nil {
+		frontEndUrl = constants.HomeUrl + "/" + *params.State
+	}
+
 	return ctx.Redirect(http.StatusFound, frontEndUrl)
 }
 
+// GetSessionStatus checks if the access jwt_util is valid and returns user info
+func (h *APIHandler) GetSessionStatus(ctx echo.Context) error {
+
+	user := api.User{}
+	user, sessionValidated, err := h.ValidateSession(ctx)
+
+	if !sessionValidated {
+
+		if err != nil {
+			log.Errorf("Failed to validate session: %v", err)
+		}
+
+		return ctx.JSON(http.StatusUnauthorized, api.ErrorResponse{
+			Error: utils.Pointer("Session is not valid or has expired. Please login again."),
+		})
+	}
+	return ctx.JSON(http.StatusOK, user)
+}
+
+// LogoutUser clears access and refresh token cookies
 func (h *APIHandler) LogoutUser(ctx echo.Context) error {
-	// Retrieve the session
-	session, err := h.SessionStore.Get(ctx.Request(), SESSION_NAME)
+	refreshToken, err := ctx.Cookie(constants.RefreshToken)
 	if err != nil {
-		log.Errorf("Failed to retrieve session: %v", err)
+
+		if !errors.Is(err, http.ErrNoCookie) {
+			log.Errorf("Unexpected error retrieving refresh token cookie: %v", err)
+		}
+		return ctx.JSON(http.StatusUnauthorized, api.ErrorResponse{
+			Error: utils.Pointer("Failed to logout user"),
+		})
+
+	}
+
+	err = h.RedisClient.Del(refreshToken.Value) // Remove refresh token from Redis
+	if err != nil {
+		log.Errorf("Failed to delete refresh token from Redis: %v", err)
 		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Failed to retrieve session"),
+			Error: utils.Pointer("Failed to logout user"),
 		})
 	}
 
-	// Clear session values and invalidate cookie
-	session.Options.MaxAge = -1
-
-	if err := session.Save(ctx.Request(), ctx.Response()); err != nil {
-		log.Errorf("Failed to clear session: %v", err)
-		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Failed to clear session"),
-		})
-	}
+	SetSessionCookie(ctx, constants.AccessToken, "", -1)
+	SetSessionCookie(ctx, constants.RefreshToken, "", -1)
 
 	return ctx.JSON(http.StatusOK, api.LogoutResponse{
 		Message: utils.Pointer("Logout successful"),
 	})
-}
-
-func (h *APIHandler) GetSessionStatus(ctx echo.Context) error {
-	req := ctx.Request()
-
-	session, err := h.SessionStore.Get(req, SESSION_NAME)
-	if err != nil {
-		log.Errorf("Failed to get session: %v", err)
-		return ctx.JSON(http.StatusUnauthorized, api.ErrorResponse{
-			Error: utils.Pointer("User not logged in"),
-		})
-	}
-	name, nameOK := session.Values[constants.UserName].(string)
-	email, emailOK := session.Values[constants.UserEmail].(string)
-
-	if !nameOK || !emailOK {
-		return ctx.JSON(http.StatusUnauthorized, api.ErrorResponse{
-			Error: utils.Pointer("User not logged in"),
-		})
-	}
-
-	return ctx.JSON(http.StatusOK, api.User{
-		Name:  name,
-		Email: email,
-	})
-
 }

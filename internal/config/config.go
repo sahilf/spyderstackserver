@@ -17,12 +17,24 @@ type MongoDBCollection struct {
 	Timeout time.Duration `json:"timeout"`
 }
 
+type JWTTokens struct {
+	Secret string        `json:"secret"`
+	Expiry time.Duration `json:"expiry"`
+}
+
 type Config struct {
+	RedisService struct {
+		Host     string `json:"host"`
+		Port     int    `json:"port"`
+		Password string `json:"password"`
+	} `json:"redisService"`
+	JWTService struct {
+		Tokens map[string]JWTTokens `json:"tokens"`
+	} `json:"jwtService"`
 	GoogleService struct {
 		ClientID     string `json:"clientID"`
 		ClientSecret string `json:"clientSecret"`
 		RedirectURL  string `json:"redirectURL"`
-		CookieSecret string `json:"cookieSecret"`
 	} `json:"googleService"`
 	MongoDBService struct {
 		Host        string                       `json:"host"`

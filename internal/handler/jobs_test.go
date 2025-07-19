@@ -16,59 +16,42 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+const (
+	JobsCollectionConfig = "jobs"
+)
+
 func TestSearchJobs_Success(t *testing.T) {
 	e := echo.New()
 
 	configData, err := config.LoadConfig()
 	assert.Nil(t, err)
 	mongoDBClient, _ := mongodb.NewMongoDBClient(configData.MongoDBService.Host, configData.MongoDBService.Database,
-		configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Timeout*time.Second)
-
-	secret := ""
-
-	store := sessions.NewCookieStore([]byte(secret))
+		configData.MongoDBService.Collections[JobsCollectionConfig].Timeout*time.Second)
 
 	h := APIHandler{
 		MongoDBClient:  mongoDBClient,
-		JobsCollection: CompanyMetaDataCollectionConfig,
-		SessionStore:   store,
+		JobsCollection: JobsCollectionConfig,
 	}
 
-	reqBody := api.JobSearchRequest{
-		Title:           ptrString("Engineer"),
-		Companies:       &[]string{"Amazon"},
-		ExperienceLevel: (*api.JobSearchRequestExperienceLevel)(ptrString("Experienced")),
-		DatePosted:      ptrInt(86400),
-		Limit:           ptrInt(20),
-		Offset:          ptrInt(0),
+	searchJobsParams := api.SearchJobsParams{
+		Title:      ptrString("Engineer"),
+		DatePosted: ptrInt(86400),
+		Limit:      20,
+		Offset:     0,
 	}
-	body, _ := json.Marshal(reqBody)
-	req := httptest.NewRequest(http.MethodPost, "/search-jobs", bytes.NewReader(body))
+
+	req := httptest.NewRequest(http.MethodGet, "/search-jobs", nil)
 	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err = h.SearchJobs(ctx)
+	err = h.SearchJobs(ctx, searchJobsParams)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
 	var jobs []api.JobSearchResponse
 	json.Unmarshal(rec.Body.Bytes(), &jobs)
 	assert.LessOrEqual(t, len(jobs), 20)
-}
-
-func TestSearchJobs_BindError(t *testing.T) {
-	e := echo.New()
-	h := APIHandler{}
-
-	req := httptest.NewRequest(http.MethodPost, "/search-jobs", bytes.NewReader([]byte("invalid-json")))
-	req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)
-	rec := httptest.NewRecorder()
-	ctx := e.NewContext(req, rec)
-
-	err := h.SearchJobs(ctx)
-	assert.NoError(t, err)
-	assert.Equal(t, http.StatusBadRequest, rec.Code)
 }
 
 func TestSearchJobs_Unauthorized(t *testing.T) {

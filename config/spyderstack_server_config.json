@@ -1,9 +1,25 @@
 {
+  "redisService": {
+    "host": "localhost",
+    "port": 6379,
+    "password": "$REDIS_PASSWORD"
+  },
+  "jwtService": {
+    "tokens": {
+      "accessToken": {
+        "secretKey": "${ACCESS_TOKEN_SECRET}",
+        "expiry": 600
+      },
+      "refreshToken": {
+        "secretKey": "${REFRESH_TOKEN_SECRET}",
+        "expiry": 1200
+      }
+    }
+  },
   "googleService" : {
     "clientID" : "${GOOGLE_CLIENT_ID}",
     "clientSecret" : "${GOOGLE_CLIENT_SECRET}",
-    "redirectURL" : "http://localhost:8080/auth/google/callback",
-    "cookieSecret" : "${COOKIE_SECRET}"
+    "redirectURL" : "http://localhost:8080/auth/google/callback"
   },
   "mongoDBService": {
     "host": "mongodb+srv://${MONGODB_USERNAME}:${MONGODB_PASSWORD}@spyderstack.waxytgj.mongodb.net/?retryWrites=true&w=majority&appName=spyderstack",

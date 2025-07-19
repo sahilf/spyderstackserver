@@ -14,15 +14,15 @@ import (
 )
 
 const (
-	GEOCODING_API_URL = "https://hiring.cafe/api/searchLocation?query=%s"
+	GeocodingApiUrl = "https://hiring.cafe/api/searchLocation?query=%s"
 )
 
-func (h *APIHandler) SearchFacets(ctx echo.Context) error {
-	var facetSearchRequest api.FacetSearchRequest
-	if err := ctx.Bind(&facetSearchRequest); err != nil {
-		log.Errorf("Failed to bind search facets payload: %v", err)
+func (h *APIHandler) SearchFacets(ctx echo.Context, searchFacetsParams api.SearchFacetsParams) error {
+
+	if err := ctx.Bind(&searchFacetsParams); err != nil {
+		log.Errorf("Failed to bind search facets parameters: %v", err)
 		return ctx.JSON(http.StatusBadRequest, api.ErrorResponse{
-			Error: utils.Pointer("Invalid search facets request payload"),
+			Error: utils.Pointer("Invalid search facets request parameters"),
 		})
 	}
 
@@ -30,9 +30,9 @@ func (h *APIHandler) SearchFacets(ctx echo.Context) error {
 		suggestions []string
 		err         error
 	)
-	switch facetSearchRequest.FacetType {
+	switch searchFacetsParams.FacetType {
 	case api.Company:
-		suggestions, err = h.FetchCompanySuggestions(facetSearchRequest)
+		suggestions, err = h.FetchCompanySuggestions(searchFacetsParams)
 		if err != nil {
 			log.Errorf("Failed to fetch company suggestions: %v", err)
 			return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
@@ -40,7 +40,7 @@ func (h *APIHandler) SearchFacets(ctx echo.Context) error {
 			})
 		}
 	case api.Location:
-		suggestions, err = h.FetchLocationSuggestions(facetSearchRequest)
+		suggestions, err = h.FetchLocationSuggestions(searchFacetsParams)
 		if err != nil {
 			log.Errorf("Failed to fetch location suggestions: %v", err)
 			return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
@@ -48,9 +48,8 @@ func (h *APIHandler) SearchFacets(ctx echo.Context) error {
 			})
 		}
 	default:
-		log.Errorf("Invalid facet search type: %v", facetSearchRequest.FacetType)
 		return ctx.JSON(http.StatusBadRequest, api.ErrorResponse{
-			Error: utils.Pointer("Invalid facet type. Must be 'company' or 'location'."),
+			Error: utils.Pointer(fmt.Sprintf("Invalid facet type. Must be %s or %s", api.Company, api.Location)),
 		})
 	}
 
@@ -60,15 +59,15 @@ func (h *APIHandler) SearchFacets(ctx echo.Context) error {
 
 }
 
-func (h *APIHandler) FetchCompanySuggestions(facetSearchRequest api.FacetSearchRequest) ([]string, error) {
+func (h *APIHandler) FetchCompanySuggestions(searchFacetsParams api.SearchFacetsParams) ([]string, error) {
 	filter := map[string]interface{}{
-		constants.JobCompanyName: bson.M{
-			"$regex":   "^" + facetSearchRequest.Query,
+		constants.CompanyName: bson.M{
+			"$regex":   "^" + searchFacetsParams.Query,
 			"$options": "i", // case-insensitive
 		},
 	}
 
-	results, err := h.MongoDBClient.Distinct(h.CompanyMetaDataCollection, constants.JobCompanyName, filter, nil)
+	results, err := h.MongoDBClient.Distinct(h.CompanyMetaDataCollection, constants.CompanyName, filter, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -84,16 +83,16 @@ func (h *APIHandler) FetchCompanySuggestions(facetSearchRequest api.FacetSearchR
 	return suggestions, nil
 }
 
-func (h *APIHandler) FetchLocationSuggestions(facetSearchRequest api.FacetSearchRequest) ([]string, error) {
+func (h *APIHandler) FetchLocationSuggestions(searchFacetsParams api.SearchFacetsParams) ([]string, error) {
 
 	geocodeURL := fmt.Sprintf(
-		GEOCODING_API_URL,
-		url.QueryEscape(facetSearchRequest.Query),
+		GeocodingApiUrl,
+		url.QueryEscape(searchFacetsParams.Query),
 	)
 
 	resp, err := http.Get(geocodeURL)
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch location suggestions from google geocoding api: %w", err)
+		return nil, err
 	}
 	defer resp.Body.Close()
 

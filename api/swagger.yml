@@ -5,17 +5,27 @@ info:
   description: API for user authentication and job filtering.
 
 servers:
-  - url: http://localhost:3000
+  - url: /api/v1
+
+tags:
+  - name: auth
+    description: For login, logout and session management
+  - name: jobs
+    description: For Jobs
+  - name: facets
+    description: For Facets
 
 paths:
   /auth/google/callback:
     get:
+      tags:
+        - auth
       summary: Google OAuth callback handler
       operationId: handleGoogleCallback
       parameters:
         - name: code
           in: query
-          required: true
+          required: false
           schema:
             type: string
         - name: state
@@ -23,7 +33,7 @@ paths:
           required: false
           schema:
             type: string
-          description: Encoded URL or route to redirect the user to after login (e.g. `/search`, `/jobs`)
+          description: Encoded route to redirect the user to after login (e.g. `/search`, `/jobs`)
       responses:
         "302":
           description:
@@ -43,6 +53,8 @@ paths:
 
   /logout:
     get:
+      tags:
+        - auth
       summary: Logout the user and clear session
       operationId: logoutUser
       responses:
@@ -66,7 +78,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
   /session-status:
     get:
-      summary: Get current session user info
+      tags:
+        - auth
+      summary: Get the session status of the current user
       description: Returns user info if session is valid, otherwise 401
       operationId: getSessionStatus
       responses:
@@ -84,24 +98,100 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
   /search-jobs:
-    post:
-      summary: Search jobs using search criteria and filters
+    get:
+      tags:
+        - jobs
+      summary: Search jobs using filters and search criteria
       operationId: searchJobs
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/JobSearchRequest'
+      parameters:
+        - name: title
+          in: query
+          required: false
+          description: Search text for job title
+          schema:
+            type: string
+
+        - name: company
+          in: query
+          required: false
+          description: Encoded value of the chosen companies
+          schema:
+            type: string
+
+        - name: location
+          in: query
+          required: false
+          description: Encoded value of the chosen locations
+          schema:
+            type: string
+
+        - name: experienceLevel
+          in: query
+          required: false
+          description: Filter by experience level
+          schema:
+            type: string
+            enum: [Intern, Entry Level, Experienced]
+          example: Entry Level
+
+        - name: datePosted
+          in: query
+          required: false
+          description: Return jobs posted within the last N seconds (e.g., 86400 for 1 day)
+          schema:
+            type: integer
+          example: 86400
+
+        - name: jobExtracted
+          in: query
+          required: false
+          description: Return jobs extracted within the last N seconds (e.g., 86400 for 1 day)
+          schema:
+            type: integer
+          example: 86400
+
+        - name: groupByType
+          in: query
+          required: false
+          description: Group by a selected facet type
+          schema:
+            type: string
+          example: Company
+
+
+        - name: groupByValue
+          in: query
+          required: false
+          description: Group by a selected facet value
+          schema:
+            type: string
+          example: Google
+
+        - name: limit
+          in: query
+          required: true
+          description: Number of results per page
+          schema:
+            type: integer
+            default: 20
+
+        - name: offset
+          in: query
+          required: true
+          description: Offset for pagination
+          schema:
+            type: integer
+            default: 0
+
       responses:
         "200":
           description: List of matching jobs and total count
           content:
             application/json:
               schema:
-                  $ref: '#/components/schemas/JobSearchResponse'
+                $ref: '#/components/schemas/JobsSearchResponse'
         "400":
-          description: Invalid request payload or filter format
+          description: Invalid query parameters
           content:
             application/json:
               schema:
@@ -112,16 +202,136 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /search-jobs/count:
+    get:
+      tags:
+        - jobs
+      summary: Count total jobs and group by facet values
+      parameters:
+        - name: title
+          in: query
+          required: false
+          description: Search text for job title
+          schema:
+            type: string
+
+        - name: company
+          in: query
+          required: false
+          description: Encoded value of the chosen companies
+          schema:
+            type: string
+
+        - name: location
+          in: query
+          required: false
+          description: Encoded value of the chosen locations
+          schema:
+            type: string
+
+        - name: experienceLevel
+          in: query
+          required: false
+          description: Filter by experience level
+          schema:
+            type: string
+            enum: [Intern, Entry Level, Experienced]
+          example: Entry Level
+
+        - name: datePosted
+          in: query
+          required: false
+          description: Return jobs posted within the last N seconds (e.g., 86400 for 1 day)
+          schema:
+            type: integer
+          example: 86400
+
+        - name: jobExtracted
+          in: query
+          required: false
+          description: Return jobs extracted within the last N seconds (e.g., 86400 for 1 day)
+          schema:
+            type: integer
+          example: 86400
+
+        - name: groupByType
+          in: query
+          required: false
+          description: Group by a selected facet type
+          schema:
+            type: string
+          example: Company
+
+
+        - name: groupByValue
+          in: query
+          required: false
+          description: Group by a selected facet value
+          schema:
+            type: string
+          example: Google
+
+
+        - name: limit
+          in: query
+          required: true
+          description: Number of results per page
+          schema:
+            type: integer
+            default: 20
+
+        - name: offset
+          in: query
+          required: true
+          description: Offset for pagination
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Count of Matching Jobs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobsCountResponse'
+        "400":
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "500":
+          description: Server error during facet search
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+
+
   /search-facets:
-    post:
+    get:
+      tags:
+        - facets
       summary: Search facet values by type (e.g., company or location)
       operationId: searchFacets
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/FacetSearchRequest'
+      parameters:
+        - name: facetType
+          in: query
+          required: true
+          description: Type of facet to search
+          schema:
+            type: string
+            enum: [Company, Location]
+        - name: query
+          in: query
+          required: true
+          description: Search text input by user
+          schema:
+            type: string
+
       responses:
         "200":
           description: Matching facet values
@@ -172,53 +382,16 @@ components:
       example:
         error: Something went wrong
 
-    JobSearchRequest:
+
+    JobsSearchResponse:
       type: object
       properties:
-        title:
-          type: string
-          description: Optional search text for job title
-        companies:
-          type: array
-          items:
-            type: string
-          description: Filter by list of company names
-        locations:
-          type: array
-          items:
-            type: string
-          description: Filter by list of locations
-        datePosted:
-          type: integer
-          description: Filter based on job creation time
-        jobExtracted:
-          type: integer
-          description: Filter based on time the job was extracted
-        experienceLevel:
-          type: string
-          enum: [Intern, Entry Level, Experienced]
-          description : Filter based on experience level
-        limit:
-          type: integer
-          default: 20
-        offset:
-          type: integer
-          default: 0
-
-
-    JobSearchResponse:
-      type: object
-      properties:
-        totalCount:
-          type: integer
-          description: Total number of jobs matching the search criteria
         jobs:
           type: array
           items:
             $ref: '#/components/schemas/Job'
           description: List of matching job postings
       required:
-        - totalCount
         - jobs
 
     Job:
@@ -258,19 +431,31 @@ components:
         - createdTimeStamp
         - experienceLevel
         - extractedTimeStamp
-    FacetSearchRequest:
+
+    JobsCountResponse:
       type: object
       properties:
-        facetType:
-          type: string
-          enum: [company, location]
-          description: Type of facet to search
-        query:
-          type: string
-          description: Search text input by user
-      required:
-        - facetType
-        - query
+        totalCount:
+          type: integer
+          example: 77
+        groupBy:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+          example:
+            company:
+              amazon: 50
+              Google: 5
+            location:
+              Bengaluru: 10
+              Mumbai: 2
+            jobTitle:
+              Engineer: 4
+              Designer: 3
+
+
 
     FacetSearchResponse:
       type: object

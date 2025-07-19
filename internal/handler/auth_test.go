@@ -84,7 +84,7 @@ func TestHandleGoogleCallback_Success(t *testing.T) {
 
 	mockOAuth := MockOAuthClient{
 		ExchangeFunc: func(ctx context.Context, code string) (*oauth2.Token, error) {
-			return &oauth2.Token{AccessToken: "dummy-token"}, nil
+			return &oauth2.Token{AccessToken: "dummy-jwt_util"}, nil
 		},
 		ClientFunc: func(ctx context.Context, token *oauth2.Token) *http.Client {
 			return &http.Client{
