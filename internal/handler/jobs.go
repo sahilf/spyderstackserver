@@ -71,6 +71,20 @@ func (h *APIHandler) JobsSearch(ctx echo.Context, jobsSearchParams api.JobsSearc
 			log.Errorf("Failed to unmarshal doc into Job: %v", err)
 			continue
 		}
+		if jobsSearchParams.GroupByType != nil && jobsSearchParams.GroupByValue != nil {
+			switch *jobsSearchParams.GroupByType {
+			case constants.CompanyName:
+				if job.CompanyName != *jobsSearchParams.GroupByValue {
+					continue
+				}
+			case constants.JobLocation:
+				if job.Location != *jobsSearchParams.GroupByValue {
+					continue
+				}
+			default:
+				log.Errorf("Invalid group by type: %s", *jobsSearchParams.GroupByType)
+			}
+		}
 		jobs = append(jobs, job)
 	}
 
