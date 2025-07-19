@@ -9,6 +9,7 @@ import (
 	"spyderstack-backend/internal/api"
 	"spyderstack-backend/internal/constants"
 	"spyderstack-backend/internal/db"
+	"spyderstack-backend/internal/session_manager"
 	"spyderstack-backend/pkg/log"
 	"spyderstack-backend/pkg/utils"
 	"strings"
@@ -71,7 +72,7 @@ func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoo
 		}
 	}
 
-	err = h.CreateUserSession(user.Name, user.Email, ctx)
+	err = h.SessionManager.CreateUserSession(user.Name, user.Email, ctx)
 	if err != nil {
 		log.Errorf("Failed to create user session: %v", err)
 		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
@@ -98,7 +99,7 @@ func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoo
 func (h *APIHandler) GetSessionStatus(ctx echo.Context) error {
 
 	user := api.User{}
-	user, sessionValidated, err := h.ValidateSession(ctx)
+	user, sessionValidated, err := h.SessionManager.ValidateSession(ctx)
 
 	if !sessionValidated {
 
@@ -135,8 +136,8 @@ func (h *APIHandler) LogoutUser(ctx echo.Context) error {
 		})
 	}
 
-	SetSessionCookie(ctx, constants.AccessToken, "", -1)
-	SetSessionCookie(ctx, constants.RefreshToken, "", -1)
+	session_manager.SetSessionCookie(ctx, constants.AccessToken, "", -1)
+	session_manager.SetSessionCookie(ctx, constants.RefreshToken, "", -1)
 
 	return ctx.JSON(http.StatusOK, api.LogoutResponse{
 		Message: utils.Pointer("Logout successful"),

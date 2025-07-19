@@ -25,7 +25,7 @@ func (h *APIHandler) SearchJobs(ctx echo.Context, jobSearchParams api.SearchJobs
 	offset := jobSearchParams.Offset
 
 	if offset > 0 {
-		_, validSession, err := h.ValidateSession(ctx)
+		_, validSession, err := h.SessionManager.ValidateSession(ctx)
 
 		if err != nil {
 			log.Errorf("Failed to check if session is valid: %v", err)

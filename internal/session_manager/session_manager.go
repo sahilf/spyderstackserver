@@ -1,4 +1,4 @@
-package handler
+package session_manager
 
 import (
 	"errors"
@@ -8,15 +8,25 @@ import (
 	"spyderstack-backend/internal/api"
 	"spyderstack-backend/internal/constants"
 	"spyderstack-backend/internal/jwt_util"
+	"spyderstack-backend/pkg/redis"
+	"time"
 )
 
-func (h *APIHandler) CreateUserSession(name string, email string, ctx echo.Context) error {
+type SessionManager struct {
+	AccessTokenSecret  string
+	AccessTokenExpiry  time.Duration
+	RefreshTokenSecret string
+	RefreshTokenExpiry time.Duration
+	RedisClient        redis.RedisClient
+}
+
+func (s *SessionManager) CreateUserSession(name string, email string, ctx echo.Context) error {
 
 	newAccessToken, err := jwt_util.GenerateJWT(
 		name,
 		email,
-		h.AccessTokenExpiry,
-		h.AccessTokenSecret,
+		s.AccessTokenExpiry,
+		s.AccessTokenSecret,
 	)
 
 	if err != nil {
@@ -25,49 +35,52 @@ func (h *APIHandler) CreateUserSession(name string, email string, ctx echo.Conte
 	newRefreshToken, err := jwt_util.GenerateJWT(
 		name,
 		email,
-		h.RefreshTokenExpiry,
-		h.RefreshTokenSecret,
+		s.RefreshTokenExpiry,
+		s.RefreshTokenSecret,
 	)
 	if err != nil {
 		return err
 	}
-	err = h.RedisClient.SetEx(
-		fmt.Sprintf("%s:%s", constants.RefreshToken, newRefreshToken),
+
+	key := fmt.Sprintf("%s:%s", constants.RefreshToken, newRefreshToken)
+	err = s.RedisClient.SetEx(
+		key,
 		email,
-		h.RefreshTokenExpiry,
+		s.RefreshTokenExpiry,
 	)
 
 	if err != nil {
 		return err
 	}
-	SetSessionCookie(ctx, constants.AccessToken, newAccessToken, int(h.AccessTokenExpiry.Seconds()))
-	SetSessionCookie(ctx, constants.RefreshToken, newRefreshToken, int(h.RefreshTokenExpiry.Seconds()))
+	SetSessionCookie(ctx, constants.AccessToken, newAccessToken, int(s.AccessTokenExpiry.Seconds()))
+	SetSessionCookie(ctx, constants.RefreshToken, newRefreshToken, int(s.RefreshTokenExpiry.Seconds()))
 
 	return nil
 
 }
 
 // ValidateSession Returns (name, email, error). Sets new tokens if refresh is used.
-func (h *APIHandler) ValidateSession(ctx echo.Context) (api.User, bool, error) {
+func (s *SessionManager) ValidateSession(ctx echo.Context) (api.User, bool, error) {
 
 	user := api.User{}
 	accessToken, err := ctx.Cookie(constants.AccessToken)
 
-	if err != nil || !jwt_util.VerifyJWT(accessToken.Value, h.AccessTokenSecret) {
+	if err != nil || !jwt_util.VerifyJWT(accessToken.Value, s.AccessTokenSecret) {
 
 		refreshToken, err := ctx.Cookie(constants.RefreshToken)
 		if err != nil {
 			return user, false, nil
 		}
 
-		email, err := h.RedisClient.Get(fmt.Sprintf("%s:%s", constants.RefreshToken, refreshToken.Value))
+		key := fmt.Sprintf("%s:%s", constants.RefreshToken, refreshToken.Value)
+		email, err := s.RedisClient.Get(key)
 		if err != nil {
 			return user, false, err
 		} else if email == "" {
 			return user, false, nil
 		}
 
-		claims, err := jwt_util.ParseJWTClaims(refreshToken.Value, h.RefreshTokenSecret)
+		claims, err := jwt_util.ParseJWTClaims(refreshToken.Value, s.RefreshTokenSecret)
 		if err != nil {
 			return user, false, err
 		}
@@ -76,7 +89,7 @@ func (h *APIHandler) ValidateSession(ctx echo.Context) (api.User, bool, error) {
 		if !ok {
 			return user, false, errors.New("invalid name in token claims")
 		}
-		err = h.CreateUserSession(name, email, ctx)
+		err = s.CreateUserSession(name, email, ctx)
 		if err != nil {
 			return user, false, err
 		}
@@ -86,14 +99,16 @@ func (h *APIHandler) ValidateSession(ctx echo.Context) (api.User, bool, error) {
 		return user, true, nil
 	}
 
-	claims, err := jwt_util.ParseJWTClaims(accessToken.Value, h.AccessTokenSecret)
+	claims, err := jwt_util.ParseJWTClaims(accessToken.Value, s.AccessTokenSecret)
 	if err != nil {
 		return user, false, err
 	}
+
 	email, ok := claims[constants.UserEmail].(string)
 	if !ok {
 		return user, false, errors.New("invalid email in token claims")
 	}
+
 	name, ok := claims[constants.UserName].(string)
 	if !ok {
 		return user, false, errors.New("invalid name in token claims")

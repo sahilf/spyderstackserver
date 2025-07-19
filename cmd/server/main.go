@@ -13,6 +13,7 @@ import (
 	"spyderstack-backend/internal/constants"
 	"spyderstack-backend/internal/handler"
 	"spyderstack-backend/internal/oauth"
+	"spyderstack-backend/internal/session_manager"
 	serverLog "spyderstack-backend/pkg/log"
 	"spyderstack-backend/pkg/mongodb"
 	"spyderstack-backend/pkg/redis"
@@ -44,6 +45,7 @@ func main() {
 		LogMaxBackups:      configData.LogService.MaxBackups,
 		LogMaxAgeDays:      configData.LogService.MaxAgeDays,
 	})
+
 	absLogPath, _ := filepath.Abs(`.logs/app.log`)
 	serverLog.Infof("Absolute path of log file: ", absLogPath)
 
@@ -58,9 +60,6 @@ func main() {
 		log.Fatalf("Failed to connect to MongoDB: %v", err)
 	}
 
-	e := echo.New()
-	e.Use(middleware.Logger())
-	e.Use(middleware.Recover())
 	var googleOAuthConfig = &oauth2.Config{
 		ClientID:     configData.GoogleService.ClientID,
 		ClientSecret: configData.GoogleService.ClientSecret,
@@ -68,18 +67,27 @@ func main() {
 		Endpoint:     google.Endpoint,
 	}
 
+	sessionManager := &session_manager.SessionManager{
+		AccessTokenSecret:  configData.JWTService.Tokens[constants.AccessToken].Secret,
+		AccessTokenExpiry:  configData.JWTService.Tokens[constants.AccessToken].Expiry * time.Second,
+		RefreshTokenSecret: configData.JWTService.Tokens[constants.RefreshToken].Secret,
+		RefreshTokenExpiry: configData.JWTService.Tokens[constants.RefreshToken].Expiry * time.Second,
+		RedisClient:        redisClient,
+	}
+
 	handler := &handler.APIHandler{
 		UserCollection:            configData.MongoDBService.Collections[UserCollectionConfig].Name,
 		JobsCollection:            configData.MongoDBService.Collections[JobsCollectionConfig].Name,
 		CompanyMetaDataCollection: configData.MongoDBService.Collections[CompanyMetaDataCollectionConfig].Name,
-		AccessTokenSecret:         configData.JWTService.Tokens[constants.AccessToken].Secret,
-		AccessTokenExpiry:         configData.JWTService.Tokens[constants.AccessToken].Expiry * time.Second,
-		RefreshTokenSecret:        configData.JWTService.Tokens[constants.RefreshToken].Secret,
-		RefreshTokenExpiry:        configData.JWTService.Tokens[constants.RefreshToken].Expiry * time.Second,
+		SessionManager:            sessionManager,
 		MongoDBClient:             mongoDBClient,
 		RedisClient:               redisClient,
 		OAuthClient:               &oauth.GoogleOAuthWrapper{Config: googleOAuthConfig},
 	}
+
+	e := echo.New()
+	e.Use(middleware.Logger())
+	e.Use(middleware.Recover())
 
 	api.RegisterHandlers(e, handler)
 
