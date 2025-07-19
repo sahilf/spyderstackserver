@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"spyderstack-backend/internal/api"
 	"spyderstack-backend/internal/constants"
@@ -12,13 +11,10 @@ import (
 	"spyderstack-backend/internal/session_manager"
 	"spyderstack-backend/pkg/log"
 	"spyderstack-backend/pkg/utils"
-	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
 )
-
-const ()
 
 // HandleGoogleCallback handles the OAuth2 callback, fetches user profile, and returns user info.
 func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoogleCallbackParams) error {
@@ -77,15 +73,6 @@ func (h *APIHandler) HandleGoogleCallback(ctx echo.Context, params api.HandleGoo
 		log.Errorf("Failed to create user session: %v", err)
 		return ctx.Redirect(http.StatusTemporaryRedirect, constants.HomeUrl)
 	}
-
-	cookies := ctx.Cookies()
-	var cookieHeader string
-	for _, c := range cookies {
-		log.Infof("Cookie Header: %v %v", c.Name, c.Value)
-		cookieHeader += fmt.Sprintf("%s=%s; ", c.Name, c.Value)
-	}
-	cookieHeader = strings.TrimRight(cookieHeader, "; ")
-	log.Infof("Use this Cookie header in Postman: %s", cookieHeader)
 
 	frontEndUrl := constants.HomeUrl
 	if params.State != nil {

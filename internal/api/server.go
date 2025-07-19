@@ -16,18 +16,18 @@ type ServerInterface interface {
 	// Google OAuth callback handler
 	// (GET /auth/google/callback)
 	HandleGoogleCallback(ctx echo.Context, params HandleGoogleCallbackParams) error
+	// Count total jobs and group by facet values
+	// (GET /jobs-count)
+	JobsCount(ctx echo.Context, params JobsCountParams) error
+	// Search jobs using filters and search criteria
+	// (GET /jobs-search)
+	JobsSearch(ctx echo.Context, params JobsSearchParams) error
 	// Logout the user and clear session
 	// (GET /logout)
 	LogoutUser(ctx echo.Context) error
 	// Search facet values by type (e.g., company or location)
 	// (GET /search-facets)
 	SearchFacets(ctx echo.Context, params SearchFacetsParams) error
-	// Search jobs using filters and search criteria
-	// (GET /search-jobs)
-	SearchJobs(ctx echo.Context, params SearchJobsParams) error
-	// Count total jobs and group by facet values
-	// (GET /search-jobs/count)
-	GetSearchJobsCount(ctx echo.Context, params GetSearchJobsCountParams) error
 	// Get the session status of the current user
 	// (GET /session-status)
 	GetSessionStatus(ctx echo.Context) error
@@ -63,6 +63,140 @@ func (w *ServerInterfaceWrapper) HandleGoogleCallback(ctx echo.Context) error {
 	return err
 }
 
+// JobsCount converts echo context to params.
+func (w *ServerInterfaceWrapper) JobsCount(ctx echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params JobsCountParams
+	// ------------- Optional query parameter "title" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "title", ctx.QueryParams(), &params.Title)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter title: %s", err))
+	}
+
+	// ------------- Optional query parameter "company" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "company", ctx.QueryParams(), &params.Company)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter company: %s", err))
+	}
+
+	// ------------- Optional query parameter "location" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "location", ctx.QueryParams(), &params.Location)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter location: %s", err))
+	}
+
+	// ------------- Optional query parameter "experienceLevel" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "experienceLevel", ctx.QueryParams(), &params.ExperienceLevel)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter experienceLevel: %s", err))
+	}
+
+	// ------------- Optional query parameter "datePosted" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "datePosted", ctx.QueryParams(), &params.DatePosted)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter datePosted: %s", err))
+	}
+
+	// ------------- Optional query parameter "jobExtracted" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "jobExtracted", ctx.QueryParams(), &params.JobExtracted)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter jobExtracted: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.JobsCount(ctx, params)
+	return err
+}
+
+// JobsSearch converts echo context to params.
+func (w *ServerInterfaceWrapper) JobsSearch(ctx echo.Context) error {
+	var err error
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params JobsSearchParams
+	// ------------- Optional query parameter "title" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "title", ctx.QueryParams(), &params.Title)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter title: %s", err))
+	}
+
+	// ------------- Optional query parameter "company" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "company", ctx.QueryParams(), &params.Company)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter company: %s", err))
+	}
+
+	// ------------- Optional query parameter "location" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "location", ctx.QueryParams(), &params.Location)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter location: %s", err))
+	}
+
+	// ------------- Optional query parameter "experienceLevel" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "experienceLevel", ctx.QueryParams(), &params.ExperienceLevel)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter experienceLevel: %s", err))
+	}
+
+	// ------------- Optional query parameter "datePosted" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "datePosted", ctx.QueryParams(), &params.DatePosted)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter datePosted: %s", err))
+	}
+
+	// ------------- Optional query parameter "jobExtracted" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "jobExtracted", ctx.QueryParams(), &params.JobExtracted)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter jobExtracted: %s", err))
+	}
+
+	// ------------- Optional query parameter "groupByType" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "groupByType", ctx.QueryParams(), &params.GroupByType)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter groupByType: %s", err))
+	}
+
+	// ------------- Optional query parameter "groupByValue" -------------
+
+	err = runtime.BindQueryParameter("form", true, false, "groupByValue", ctx.QueryParams(), &params.GroupByValue)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter groupByValue: %s", err))
+	}
+
+	// ------------- Required query parameter "limit" -------------
+
+	err = runtime.BindQueryParameter("form", true, true, "limit", ctx.QueryParams(), &params.Limit)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
+	}
+
+	// ------------- Required query parameter "offset" -------------
+
+	err = runtime.BindQueryParameter("form", true, true, "offset", ctx.QueryParams(), &params.Offset)
+	if err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter offset: %s", err))
+	}
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.JobsSearch(ctx, params)
+	return err
+}
+
 // LogoutUser converts echo context to params.
 func (w *ServerInterfaceWrapper) LogoutUser(ctx echo.Context) error {
 	var err error
@@ -94,168 +228,6 @@ func (w *ServerInterfaceWrapper) SearchFacets(ctx echo.Context) error {
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.SearchFacets(ctx, params)
-	return err
-}
-
-// SearchJobs converts echo context to params.
-func (w *ServerInterfaceWrapper) SearchJobs(ctx echo.Context) error {
-	var err error
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params SearchJobsParams
-	// ------------- Optional query parameter "title" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "title", ctx.QueryParams(), &params.Title)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter title: %s", err))
-	}
-
-	// ------------- Optional query parameter "company" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "company", ctx.QueryParams(), &params.Company)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter company: %s", err))
-	}
-
-	// ------------- Optional query parameter "location" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "location", ctx.QueryParams(), &params.Location)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter location: %s", err))
-	}
-
-	// ------------- Optional query parameter "experienceLevel" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "experienceLevel", ctx.QueryParams(), &params.ExperienceLevel)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter experienceLevel: %s", err))
-	}
-
-	// ------------- Optional query parameter "datePosted" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "datePosted", ctx.QueryParams(), &params.DatePosted)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter datePosted: %s", err))
-	}
-
-	// ------------- Optional query parameter "jobExtracted" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "jobExtracted", ctx.QueryParams(), &params.JobExtracted)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter jobExtracted: %s", err))
-	}
-
-	// ------------- Optional query parameter "groupByType" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "groupByType", ctx.QueryParams(), &params.GroupByType)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter groupByType: %s", err))
-	}
-
-	// ------------- Optional query parameter "groupByValue" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "groupByValue", ctx.QueryParams(), &params.GroupByValue)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter groupByValue: %s", err))
-	}
-
-	// ------------- Required query parameter "limit" -------------
-
-	err = runtime.BindQueryParameter("form", true, true, "limit", ctx.QueryParams(), &params.Limit)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
-	}
-
-	// ------------- Required query parameter "offset" -------------
-
-	err = runtime.BindQueryParameter("form", true, true, "offset", ctx.QueryParams(), &params.Offset)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter offset: %s", err))
-	}
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.SearchJobs(ctx, params)
-	return err
-}
-
-// GetSearchJobsCount converts echo context to params.
-func (w *ServerInterfaceWrapper) GetSearchJobsCount(ctx echo.Context) error {
-	var err error
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params GetSearchJobsCountParams
-	// ------------- Optional query parameter "title" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "title", ctx.QueryParams(), &params.Title)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter title: %s", err))
-	}
-
-	// ------------- Optional query parameter "company" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "company", ctx.QueryParams(), &params.Company)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter company: %s", err))
-	}
-
-	// ------------- Optional query parameter "location" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "location", ctx.QueryParams(), &params.Location)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter location: %s", err))
-	}
-
-	// ------------- Optional query parameter "experienceLevel" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "experienceLevel", ctx.QueryParams(), &params.ExperienceLevel)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter experienceLevel: %s", err))
-	}
-
-	// ------------- Optional query parameter "datePosted" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "datePosted", ctx.QueryParams(), &params.DatePosted)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter datePosted: %s", err))
-	}
-
-	// ------------- Optional query parameter "jobExtracted" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "jobExtracted", ctx.QueryParams(), &params.JobExtracted)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter jobExtracted: %s", err))
-	}
-
-	// ------------- Optional query parameter "groupByType" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "groupByType", ctx.QueryParams(), &params.GroupByType)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter groupByType: %s", err))
-	}
-
-	// ------------- Optional query parameter "groupByValue" -------------
-
-	err = runtime.BindQueryParameter("form", true, false, "groupByValue", ctx.QueryParams(), &params.GroupByValue)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter groupByValue: %s", err))
-	}
-
-	// ------------- Required query parameter "limit" -------------
-
-	err = runtime.BindQueryParameter("form", true, true, "limit", ctx.QueryParams(), &params.Limit)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter limit: %s", err))
-	}
-
-	// ------------- Required query parameter "offset" -------------
-
-	err = runtime.BindQueryParameter("form", true, true, "offset", ctx.QueryParams(), &params.Offset)
-	if err != nil {
-		return echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("Invalid format for parameter offset: %s", err))
-	}
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetSearchJobsCount(ctx, params)
 	return err
 }
 
@@ -297,10 +269,10 @@ func RegisterHandlersWithBaseURL(router EchoRouter, si ServerInterface, baseURL 
 	}
 
 	router.GET(baseURL+"/auth/google/callback", wrapper.HandleGoogleCallback)
+	router.GET(baseURL+"/jobs-count", wrapper.JobsCount)
+	router.GET(baseURL+"/jobs-search", wrapper.JobsSearch)
 	router.GET(baseURL+"/logout", wrapper.LogoutUser)
 	router.GET(baseURL+"/search-facets", wrapper.SearchFacets)
-	router.GET(baseURL+"/search-jobs", wrapper.SearchJobs)
-	router.GET(baseURL+"/search-jobs/count", wrapper.GetSearchJobsCount)
 	router.GET(baseURL+"/session-status", wrapper.GetSessionStatus)
 
 }

@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: SpyderStack Backend
-  version: 1.0.0
+  version: 1.0.1
   description: API for user authentication and job filtering.
 
 servers:
@@ -76,6 +76,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
   /session-status:
     get:
       tags:
@@ -97,12 +98,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /search-jobs:
+  /jobs-search:
     get:
       tags:
         - jobs
       summary: Search jobs using filters and search criteria
-      operationId: searchJobs
+      operationId: jobsSearch
       parameters:
         - name: title
           in: query
@@ -203,11 +204,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /search-jobs/count:
+  /jobs-count:
     get:
       tags:
         - jobs
       summary: Count total jobs and group by facet values
+      operationId: jobsCount
       parameters:
         - name: title
           in: query
@@ -255,39 +257,6 @@ paths:
             type: integer
           example: 86400
 
-        - name: groupByType
-          in: query
-          required: false
-          description: Group by a selected facet type
-          schema:
-            type: string
-          example: Company
-
-
-        - name: groupByValue
-          in: query
-          required: false
-          description: Group by a selected facet value
-          schema:
-            type: string
-          example: Google
-
-
-        - name: limit
-          in: query
-          required: true
-          description: Number of results per page
-          schema:
-            type: integer
-            default: 20
-
-        - name: offset
-          in: query
-          required: true
-          description: Offset for pagination
-          schema:
-            type: integer
-            default: 0
       responses:
         "200":
           description: Count of Matching Jobs
@@ -454,8 +423,9 @@ components:
             jobTitle:
               Engineer: 4
               Designer: 3
-
-
+      required:
+        - totalCount
+        - groupBy
 
     FacetSearchResponse:
       type: object

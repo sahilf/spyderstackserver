@@ -45,7 +45,7 @@ func TestSearchJobs_Success(t *testing.T) {
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err = h.SearchJobs(ctx, searchJobsParams)
+	err = h.JobsSearch(ctx, searchJobsParams)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusOK, rec.Code)
 
@@ -80,7 +80,7 @@ func TestSearchJobs_Unauthorized(t *testing.T) {
 	rec := httptest.NewRecorder()
 	ctx := e.NewContext(req, rec)
 
-	err = h.SearchJobs(ctx)
+	err = h.JobsSearch(ctx)
 	assert.NoError(t, err)
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
 }

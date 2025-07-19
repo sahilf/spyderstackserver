@@ -7,24 +7,24 @@ import (
 	"time"
 )
 
+// Defines values for JobsCountParamsExperienceLevel.
+const (
+	JobsCountParamsExperienceLevelEntryLevel  JobsCountParamsExperienceLevel = "Entry Level"
+	JobsCountParamsExperienceLevelExperienced JobsCountParamsExperienceLevel = "Experienced"
+	JobsCountParamsExperienceLevelIntern      JobsCountParamsExperienceLevel = "Intern"
+)
+
+// Defines values for JobsSearchParamsExperienceLevel.
+const (
+	JobsSearchParamsExperienceLevelEntryLevel  JobsSearchParamsExperienceLevel = "Entry Level"
+	JobsSearchParamsExperienceLevelExperienced JobsSearchParamsExperienceLevel = "Experienced"
+	JobsSearchParamsExperienceLevelIntern      JobsSearchParamsExperienceLevel = "Intern"
+)
+
 // Defines values for SearchFacetsParamsFacetType.
 const (
 	Company  SearchFacetsParamsFacetType = "Company"
 	Location SearchFacetsParamsFacetType = "Location"
-)
-
-// Defines values for SearchJobsParamsExperienceLevel.
-const (
-	SearchJobsParamsExperienceLevelEntryLevel  SearchJobsParamsExperienceLevel = "Entry Level"
-	SearchJobsParamsExperienceLevelExperienced SearchJobsParamsExperienceLevel = "Experienced"
-	SearchJobsParamsExperienceLevelIntern      SearchJobsParamsExperienceLevel = "Intern"
-)
-
-// Defines values for GetSearchJobsCountParamsExperienceLevel.
-const (
-	GetSearchJobsCountParamsExperienceLevelEntryLevel  GetSearchJobsCountParamsExperienceLevel = "Entry Level"
-	GetSearchJobsCountParamsExperienceLevelExperienced GetSearchJobsCountParamsExperienceLevel = "Experienced"
-	GetSearchJobsCountParamsExperienceLevelIntern      GetSearchJobsCountParamsExperienceLevel = "Intern"
 )
 
 // ErrorResponse defines model for ErrorResponse.
@@ -55,8 +55,8 @@ type Job struct {
 
 // JobsCountResponse defines model for JobsCountResponse.
 type JobsCountResponse struct {
-	GroupBy    *map[string]map[string]int `json:"groupBy,omitempty"`
-	TotalCount *int                       `json:"totalCount,omitempty"`
+	GroupBy    map[string]map[string]int `json:"groupBy"`
+	TotalCount int                       `json:"totalCount"`
 }
 
 // JobsSearchResponse defines model for JobsSearchResponse.
@@ -84,6 +84,66 @@ type HandleGoogleCallbackParams struct {
 	State *string `form:"state,omitempty" json:"state,omitempty"`
 }
 
+// JobsCountParams defines parameters for JobsCount.
+type JobsCountParams struct {
+	// Title Search text for job title
+	Title *string `form:"title,omitempty" json:"title,omitempty"`
+
+	// Company Encoded value of the chosen companies
+	Company *string `form:"company,omitempty" json:"company,omitempty"`
+
+	// Location Encoded value of the chosen locations
+	Location *string `form:"location,omitempty" json:"location,omitempty"`
+
+	// ExperienceLevel Filter by experience level
+	ExperienceLevel *JobsCountParamsExperienceLevel `form:"experienceLevel,omitempty" json:"experienceLevel,omitempty"`
+
+	// DatePosted Return jobs posted within the last N seconds (e.g., 86400 for 1 day)
+	DatePosted *int `form:"datePosted,omitempty" json:"datePosted,omitempty"`
+
+	// JobExtracted Return jobs extracted within the last N seconds (e.g., 86400 for 1 day)
+	JobExtracted *int `form:"jobExtracted,omitempty" json:"jobExtracted,omitempty"`
+}
+
+// JobsCountParamsExperienceLevel defines parameters for JobsCount.
+type JobsCountParamsExperienceLevel string
+
+// JobsSearchParams defines parameters for JobsSearch.
+type JobsSearchParams struct {
+	// Title Search text for job title
+	Title *string `form:"title,omitempty" json:"title,omitempty"`
+
+	// Company Encoded value of the chosen companies
+	Company *string `form:"company,omitempty" json:"company,omitempty"`
+
+	// Location Encoded value of the chosen locations
+	Location *string `form:"location,omitempty" json:"location,omitempty"`
+
+	// ExperienceLevel Filter by experience level
+	ExperienceLevel *JobsSearchParamsExperienceLevel `form:"experienceLevel,omitempty" json:"experienceLevel,omitempty"`
+
+	// DatePosted Return jobs posted within the last N seconds (e.g., 86400 for 1 day)
+	DatePosted *int `form:"datePosted,omitempty" json:"datePosted,omitempty"`
+
+	// JobExtracted Return jobs extracted within the last N seconds (e.g., 86400 for 1 day)
+	JobExtracted *int `form:"jobExtracted,omitempty" json:"jobExtracted,omitempty"`
+
+	// GroupByType Group by a selected facet type
+	GroupByType *string `form:"groupByType,omitempty" json:"groupByType,omitempty"`
+
+	// GroupByValue Group by a selected facet value
+	GroupByValue *string `form:"groupByValue,omitempty" json:"groupByValue,omitempty"`
+
+	// Limit Number of results per page
+	Limit int `form:"limit" json:"limit"`
+
+	// Offset Offset for pagination
+	Offset int `form:"offset" json:"offset"`
+}
+
+// JobsSearchParamsExperienceLevel defines parameters for JobsSearch.
+type JobsSearchParamsExperienceLevel string
+
 // SearchFacetsParams defines parameters for SearchFacets.
 type SearchFacetsParams struct {
 	// FacetType Type of facet to search
@@ -95,75 +155,3 @@ type SearchFacetsParams struct {
 
 // SearchFacetsParamsFacetType defines parameters for SearchFacets.
 type SearchFacetsParamsFacetType string
-
-// SearchJobsParams defines parameters for SearchJobs.
-type SearchJobsParams struct {
-	// Title Search text for job title
-	Title *string `form:"title,omitempty" json:"title,omitempty"`
-
-	// Company Encoded value of the chosen companies
-	Company *string `form:"company,omitempty" json:"company,omitempty"`
-
-	// Location Encoded value of the chosen locations
-	Location *string `form:"location,omitempty" json:"location,omitempty"`
-
-	// ExperienceLevel Filter by experience level
-	ExperienceLevel *SearchJobsParamsExperienceLevel `form:"experienceLevel,omitempty" json:"experienceLevel,omitempty"`
-
-	// DatePosted Return jobs posted within the last N seconds (e.g., 86400 for 1 day)
-	DatePosted *int `form:"datePosted,omitempty" json:"datePosted,omitempty"`
-
-	// JobExtracted Return jobs extracted within the last N seconds (e.g., 86400 for 1 day)
-	JobExtracted *int `form:"jobExtracted,omitempty" json:"jobExtracted,omitempty"`
-
-	// GroupByType Group by a selected facet type
-	GroupByType *string `form:"groupByType,omitempty" json:"groupByType,omitempty"`
-
-	// GroupByValue Group by a selected facet value
-	GroupByValue *string `form:"groupByValue,omitempty" json:"groupByValue,omitempty"`
-
-	// Limit Number of results per page
-	Limit int `form:"limit" json:"limit"`
-
-	// Offset Offset for pagination
-	Offset int `form:"offset" json:"offset"`
-}
-
-// SearchJobsParamsExperienceLevel defines parameters for SearchJobs.
-type SearchJobsParamsExperienceLevel string
-
-// GetSearchJobsCountParams defines parameters for GetSearchJobsCount.
-type GetSearchJobsCountParams struct {
-	// Title Search text for job title
-	Title *string `form:"title,omitempty" json:"title,omitempty"`
-
-	// Company Encoded value of the chosen companies
-	Company *string `form:"company,omitempty" json:"company,omitempty"`
-
-	// Location Encoded value of the chosen locations
-	Location *string `form:"location,omitempty" json:"location,omitempty"`
-
-	// ExperienceLevel Filter by experience level
-	ExperienceLevel *GetSearchJobsCountParamsExperienceLevel `form:"experienceLevel,omitempty" json:"experienceLevel,omitempty"`
-
-	// DatePosted Return jobs posted within the last N seconds (e.g., 86400 for 1 day)
-	DatePosted *int `form:"datePosted,omitempty" json:"datePosted,omitempty"`
-
-	// JobExtracted Return jobs extracted within the last N seconds (e.g., 86400 for 1 day)
-	JobExtracted *int `form:"jobExtracted,omitempty" json:"jobExtracted,omitempty"`
-
-	// GroupByType Group by a selected facet type
-	GroupByType *string `form:"groupByType,omitempty" json:"groupByType,omitempty"`
-
-	// GroupByValue Group by a selected facet value
-	GroupByValue *string `form:"groupByValue,omitempty" json:"groupByValue,omitempty"`
-
-	// Limit Number of results per page
-	Limit int `form:"limit" json:"limit"`
-
-	// Offset Offset for pagination
-	Offset int `form:"offset" json:"offset"`
-}
-
-// GetSearchJobsCountParamsExperienceLevel defines parameters for GetSearchJobsCount.
-type GetSearchJobsCountParamsExperienceLevel string
