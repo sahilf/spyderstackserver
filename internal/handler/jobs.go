@@ -53,8 +53,6 @@ func (h *APIHandler) JobsSearch(ctx echo.Context, jobsSearchParams api.JobsSearc
 		jobsSearchParams.GroupByType,
 		jobsSearchParams.GroupByValue)
 
-	log.Infof("Filter for jobs search: %v", filter)
-
 	jobDocs, err := h.MongoDBClient.Find(h.JobsCollection, filter, nil, opts)
 	if err != nil {
 		log.Errorf("Failed to find jobs documents: %v", err)
@@ -89,7 +87,7 @@ func (h *APIHandler) JobsSearch(ctx echo.Context, jobsSearchParams api.JobsSearc
 func (h *APIHandler) JobsCount(ctx echo.Context, jobsCountParams api.JobsCountParams) error {
 
 	if err := ctx.Bind(&jobsCountParams); err != nil {
-		log.Errorf("Failed to bind search jobs count  parameters: %v", err)
+		log.Errorf("Failed to bind jobs count  parameters: %v", err)
 		return ctx.JSON(http.StatusBadRequest, api.ErrorResponse{
 			Error: utils.Pointer("Invalid jobs count request parameters"),
 		})
@@ -115,7 +113,7 @@ func (h *APIHandler) JobsCount(ctx echo.Context, jobsCountParams api.JobsCountPa
 
 	jobDocs, err := h.MongoDBClient.Find(h.JobsCollection, filter, nil)
 	if err != nil {
-		log.Errorf("Failed to find jobs documents: %v", err)
+		log.Errorf("Failed to find jobs from mongodb: %v", err)
 		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
 			Error: utils.Pointer("Failed to fetch jobs"),
 		})
@@ -129,12 +127,12 @@ func (h *APIHandler) JobsCount(ctx echo.Context, jobsCountParams api.JobsCountPa
 	for _, doc := range jobDocs {
 		jobByte, err := json.Marshal(doc)
 		if err != nil {
-			log.Errorf("Failed to marshal doc: %v", err)
+			log.Errorf("Failed to marshal job doc: %v", err)
 			continue
 		}
 		var job api.Job
 		if err := json.Unmarshal(jobByte, &job); err != nil {
-			log.Errorf("Failed to unmarshal doc into Job: %v", err)
+			log.Errorf("Failed to unmarshal job doc into Job: %v", err)
 			continue
 		}
 
@@ -193,10 +191,8 @@ func CreateFilterFromParams(title *string, company *string, location *string, ex
 
 	if groupByType != nil && groupByValue != nil {
 		switch *groupByType {
-		case constants.CompanyName:
-			filter[constants.CompanyName] = bson.M{"$in": []string{*groupByValue}}
-		case constants.JobLocation:
-			filter[constants.JobLocation] = bson.M{"$in": []string{*groupByValue}}
+		case constants.CompanyName, constants.JobLocation:
+			filter[*groupByType] = bson.M{"$in": []string{*groupByValue}}
 		default:
 			log.Errorf("Invalid group by type: %s", *groupByType)
 		}
