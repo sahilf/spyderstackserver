@@ -3,12 +3,10 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"spyderstack-backend/internal/api"
 	"spyderstack-backend/internal/constants"
 	"spyderstack-backend/internal/db"
-	"spyderstack-backend/internal/session_manager"
 	"spyderstack-backend/pkg/log"
 	"spyderstack-backend/pkg/utils"
 	"time"
@@ -103,28 +101,15 @@ func (h *APIHandler) GetSessionStatus(ctx echo.Context) error {
 
 // LogoutUser clears access and refresh token cookies
 func (h *APIHandler) LogoutUser(ctx echo.Context) error {
-	refreshToken, err := ctx.Cookie(constants.RefreshToken)
+	
+	err := h.SessionManager.ClearSession(ctx)
+
 	if err != nil {
-
-		if !errors.Is(err, http.ErrNoCookie) {
-			log.Errorf("Unexpected error retrieving refresh token cookie: %v", err)
-		}
-		return ctx.JSON(http.StatusUnauthorized, api.ErrorResponse{
-			Error: utils.Pointer("Failed to logout user"),
-		})
-
-	}
-
-	err = h.RedisClient.Del(refreshToken.Value) // Remove refresh token from Redis
-	if err != nil {
-		log.Errorf("Failed to delete refresh token from Redis: %v", err)
+		log.Errorf("Failed to clear session: %v", err)
 		return ctx.JSON(http.StatusInternalServerError, api.ErrorResponse{
-			Error: utils.Pointer("Failed to logout user"),
+			Error: utils.Pointer("Failed to logout. Please try again."),
 		})
 	}
-
-	session_manager.SetSessionCookie(ctx, constants.AccessToken, "", -1)
-	session_manager.SetSessionCookie(ctx, constants.RefreshToken, "", -1)
 
 	return ctx.JSON(http.StatusOK, api.LogoutResponse{
 		Message: utils.Pointer("Logout successful"),

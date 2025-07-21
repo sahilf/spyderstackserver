@@ -72,6 +72,10 @@ func (s *SessionManager) ValidateSession(ctx echo.Context) (api.User, bool, erro
 			return user, false, nil
 		}
 
+		if !jwt_util.VerifyJWT(refreshToken.Value, s.RefreshTokenSecret) {
+			return user, false, errors.New("invalid refresh token")
+		}
+
 		key := fmt.Sprintf("%s:%s", constants.RefreshToken, refreshToken.Value)
 		email, err := s.RedisClient.Get(key)
 		if err != nil {
@@ -118,6 +122,27 @@ func (s *SessionManager) ValidateSession(ctx echo.Context) (api.User, bool, erro
 	user.Name = name
 
 	return user, true, nil
+}
+
+func (s *SessionManager) ClearSession(ctx echo.Context) error {
+
+	refreshToken, err := ctx.Cookie(constants.RefreshToken)
+	if err != nil {
+		if !errors.Is(err, http.ErrNoCookie) {
+			return err
+		}
+		return nil
+	}
+
+	key := fmt.Sprintf("%s:%s", constants.RefreshToken, refreshToken.Value)
+	err = s.RedisClient.Del(key)
+	if err != nil {
+		return err
+	}
+	SetSessionCookie(ctx, constants.AccessToken, "", -1)
+	SetSessionCookie(ctx, constants.RefreshToken, "", -1)
+
+	return nil
 }
 
 func SetSessionCookie(ctx echo.Context, name, value string, maxAge int) {
